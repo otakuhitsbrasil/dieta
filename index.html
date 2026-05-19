@@ -1,0 +1,5390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio 15 Dias - Dieta Inteligente & Substituições</title>
+    <meta name="description" content="Sistema interativo de cardápios de 15 dias para homens e mulheres com tabela de substituição de alimentos completa e busca inteligente de ingredientes.">
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Inline Styling will link to index.css -->
+    <style>
+/* ==========================================================================
+   DESIGN SYSTEM & VARIABLES
+   ========================================================================== */
+:root {
+    --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    
+    /* Common Dark Mode Palette */
+    --bg-dark: #07090e;
+    --bg-deep: #0b0e14;
+    --bg-panel: rgba(13, 17, 26, 0.7);
+    --border-color: rgba(255, 255, 255, 0.06);
+    --border-hover: rgba(255, 255, 255, 0.12);
+    
+    /* Text Colors */
+    --text-primary: #f3f4f6;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --text-bright: #ffffff;
+    
+    /* Functional Colors */
+    --success: #10b981;
+    --success-glow: rgba(16, 185, 129, 0.15);
+    --warning: #f59e0b;
+    --warning-glow: rgba(245, 158, 11, 0.1);
+    
+    /* Shadows & Effects */
+    --shadow-sm: 0 2px 8px -1px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 16px -8px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 20px 40px -10px rgba(0, 0, 0, 0.7), 0 10px 20px -10px rgba(0, 0, 0, 0.5);
+    --glass-bg: rgba(16, 21, 33, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.05);
+    --glass-blur: blur(16px);
+    
+    /* Animation Speeds */
+    --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Gender-specific color schemes */
+body.gender-feminino {
+    --accent-color: #ff4757;
+    --accent-color-rgb: 255, 71, 87;
+    --accent-glow: rgba(255, 71, 87, 0.15);
+    --accent-gradient: linear-gradient(135deg, #ff4757, #ff6b81);
+    --accent-gradient-text: linear-gradient(135deg, #ff6b81, #ffa502);
+    --accent-soft: rgba(255, 71, 87, 0.08);
+}
+
+body.gender-masculino {
+    --accent-color: #5f27cd;
+    --accent-color-rgb: 95, 39, 205;
+    --accent-glow: rgba(95, 39, 205, 0.15);
+    --accent-gradient: linear-gradient(135deg, #5f27cd, #341f97);
+    --accent-gradient-text: linear-gradient(135deg, #00d2d3, #5f27cd);
+    --accent-soft: rgba(95, 39, 205, 0.08);
+}
+
+/* ==========================================================================
+   RESET & BASE STYLES
+   ========================================================================== */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background-color: var(--bg-dark);
+    font-family: var(--font-sans);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.6;
+    transition: background-color var(--transition-slow);
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-dark);
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Ambient glow backgrounds */
+.ambient-glow {
+    position: fixed;
+    width: 40vw;
+    height: 40vw;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: -1;
+    transition: background-color var(--transition-slow);
+}
+
+.glow-1 {
+    top: -10vw;
+    left: -10vw;
+    background: var(--accent-gradient);
+}
+
+.glow-2 {
+    bottom: -10vw;
+    right: -10vw;
+    background: var(--accent-color);
+}
+
+/* ==========================================================================
+   COMMON GLASS PANEL UTILITY
+   ========================================================================== */
+.glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border-radius: 16px;
+    box-shadow: var(--shadow-md);
+    transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.glass:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-lg);
+}
+
+/* ==========================================================================
+   APP CONTAINER & LAYOUT
+   ========================================================================== */
+.app-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* ==========================================================================
+   HEADER SECTION
+   ========================================================================== */
+.app-header {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 0;
+    align-items: center;
+}
+
+@media(min-width: 768px) {
+    .app-header {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+}
+
+.header-logo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.logo-icon {
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 10px rgba(var(--accent-color-rgb), 0.3));
+    transition: filter var(--transition-slow);
+}
+
+/* SVG stop colors dynamic update through class */
+.stop-1 {
+    stop-color: var(--accent-color);
+    transition: stop-color var(--transition-slow);
+}
+.stop-2 {
+    stop-color: #ffa502;
+    transition: stop-color var(--transition-slow);
+}
+body.gender-masculino .stop-2 {
+    stop-color: #00d2d3;
+}
+
+.header-titles h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    background: var(--accent-gradient-text);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transition: background var(--transition-slow);
+}
+
+.header-titles .subtitle {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+/* Navigation Mode Buttons (Diet vs Substitution) */
+.nav-modes {
+    display: flex;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    padding: 4px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 400px;
+}
+
+.nav-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 10px 16px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border-radius: 9px;
+    transition: all var(--transition-fast);
+}
+
+.nav-btn svg {
+    transition: stroke var(--transition-fast);
+}
+
+.nav-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.nav-btn.active {
+    background: var(--accent-color);
+    color: var(--text-bright);
+    box-shadow: 0 4px 15px rgba(var(--accent-color-rgb), 0.25);
+}
+
+/* ==========================================================================
+   CONTROL PANEL: GENDER & SEARCH
+   ========================================================================== */
+.control-panel {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    padding: 1.25rem;
+}
+
+@media(min-width: 768px) {
+    .control-panel {
+        grid-template-columns: 1.2fr 1fr;
+        align-items: center;
+    }
+}
+
+.gender-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+@media(min-width: 480px) {
+    .gender-selector {
+        flex-direction: row;
+        align-items: center;
+        gap: 1rem;
+    }
+}
+
+.selector-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.gender-btn-group {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.gender-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.01);
+    color: var(--text-secondary);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.gender-btn:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.gender-btn.active.female {
+    background: rgba(255, 71, 87, 0.12);
+    border-color: #ff4757;
+    color: #ff6b81;
+    box-shadow: 0 0 15px rgba(255, 71, 87, 0.1);
+}
+
+.gender-btn.active.male {
+    background: rgba(95, 39, 205, 0.12);
+    border-color: #5f27cd;
+    color: #a29bfe;
+    box-shadow: 0 0 15px rgba(95, 39, 205, 0.1);
+}
+
+/* Search Box design */
+.search-box {
+    width: 100%;
+}
+
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+    transition: color var(--transition-fast);
+}
+
+.search-input-wrapper input {
+    width: 100%;
+    padding: 12px 40px 12px 44px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    outline: none;
+    transition: all var(--transition-fast);
+}
+
+.search-input-wrapper input:focus {
+    border-color: var(--accent-color);
+    background: rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.search-input-wrapper input:focus + .search-icon {
+    color: var(--accent-color);
+}
+
+.search-clear-btn {
+    position: absolute;
+    right: 14px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: color var(--transition-fast);
+}
+
+.search-clear-btn:hover {
+    color: var(--text-primary);
+}
+
+/* ==========================================================================
+   DAY SELECTOR HORIZONTAL TRACK
+   ========================================================================== */
+.day-selector-section {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+}
+
+.section-title-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
+.scroll-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 1.25rem;
+    cursor: pointer;
+    user-select: none;
+    transition: all var(--transition-fast);
+}
+
+.scroll-arrow:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+}
+
+.days-track {
+    flex: 1;
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 6px 4px;
+    scroll-behavior: smooth;
+    scrollbar-width: none; /* Firefox */
+}
+
+.days-track::-webkit-scrollbar {
+    display: none; /* Safari & Chrome */
+}
+
+.day-btn {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.day-btn:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text-primary);
+    transform: translateY(-2px);
+}
+
+.day-btn .day-num {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.day-btn .day-label {
+    font-size: 0.6rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.day-btn.active {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    color: var(--text-bright);
+    box-shadow: 0 4px 15px rgba(var(--accent-color-rgb), 0.25);
+    transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   VIEW PANELS CONFIG
+   ========================================================================== */
+.view-panel {
+    display: none;
+    animation: fadeIn var(--transition-slow);
+}
+
+.view-panel.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   VIEW 1: DIET VIEW LAYOUT & CARDS
+   ========================================================================== */
+.diet-layout-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+@media(min-width: 992px) {
+    .diet-layout-grid {
+        grid-template-columns: 280px 1fr;
+    }
+}
+
+.diet-side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+@media(min-width: 768px) and (max-width: 991px) {
+    .diet-side-panel {
+        flex-direction: row;
+    }
+    .diet-side-panel > div {
+        flex: 1;
+    }
+}
+
+/* Calorie Gauge Badge */
+.calories-meter-card {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    text-align: center;
+}
+
+.calories-meter {
+    position: relative;
+    width: 120px;
+    height: 120px;
+}
+
+.progress-ring {
+    transform: rotate(-90deg);
+}
+
+.progress-ring-circle {
+    transition: stroke-dashoffset var(--transition-slow);
+}
+
+.meter-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.meter-num {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--text-bright);
+    line-height: 1.1;
+}
+
+.meter-unit {
+    font-size: 0.65rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+}
+
+.day-display-label {
+    display: flex;
+    flex-direction: column;
+}
+
+.label-accent {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--accent-color);
+    letter-spacing: 0.05em;
+    transition: color var(--transition-slow);
+}
+
+.label-sub {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* Vegetables Permitidos Card */
+.vegetables-card {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.vegetables-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--accent-color);
+    transition: color var(--transition-slow);
+}
+
+.vegetables-card h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.vegetable-helper {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.vegetable-tags-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.veg-tag {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    transition: all var(--transition-fast);
+}
+
+.veg-tag:hover {
+    color: var(--text-primary);
+    background: var(--accent-soft);
+    border-color: rgba(var(--accent-color-rgb), 0.25);
+}
+
+/* Right side meal container */
+.diet-meals-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.diet-meals-container .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.5rem;
+}
+
+.diet-meals-container h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.badge-total {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+}
+
+.meals-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* MEAL CARD SPECIFICS */
+.meal-card {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Subtle background accent glow indicator inside meal card */
+.meal-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--accent-color);
+    transition: background var(--transition-slow);
+}
+
+.meal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.meal-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.meal-icon-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-color);
+    transition: all var(--transition-slow);
+}
+
+.meal-title-group h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.meal-time {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.meal-calories-badge {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--accent-color);
+    transition: all var(--transition-slow);
+}
+
+.meal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.meal-ingredients-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.meal-ingredients-list li {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 4px 0;
+}
+
+/* Bullet markers customization */
+.meal-ingredients-list li::before {
+    content: '•';
+    color: var(--accent-color);
+    font-weight: 900;
+    font-size: 1.1rem;
+    line-height: 1;
+    margin-top: 1px;
+    transition: color var(--transition-slow);
+}
+
+/* Nested observation alert */
+.meal-observation {
+    margin-top: 0.5rem;
+    padding: 10px 12px;
+    background: rgba(245, 158, 11, 0.04);
+    border-left: 2px solid var(--warning);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.meal-observation strong {
+    color: var(--warning);
+}
+
+/* ==========================================================================
+   VIEW 2: SUBSTITUTION INTERACTIVE MODULE
+   ========================================================================== */
+.sub-view-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 1rem;
+}
+
+@media(min-width: 768px) {
+    .sub-view-header {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-end;
+    }
+}
+
+.title-meta h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.title-meta p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.search-stats {
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(var(--accent-color-rgb), 0.15);
+    border-radius: 20px;
+    color: var(--accent-color);
+    align-self: flex-start;
+    transition: all var(--transition-normal);
+}
+
+.search-stats .count-num {
+    font-weight: 800;
+}
+
+/* Search Highlighting */
+.highlight {
+    background: rgba(245, 158, 11, 0.25);
+    color: #ffffff;
+    border-radius: 2px;
+    padding: 0 2px;
+    font-weight: 600;
+}
+
+/* Container for substitutions */
+.sub-tables-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.sub-category-card {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    animation: fadeIn var(--transition-normal);
+}
+
+.sub-category-card h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-bright);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sub-category-card h3::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 16px;
+    background: var(--accent-color);
+    border-radius: 3px;
+    transition: background var(--transition-slow);
+}
+
+/* Responsive Table Wrapper */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.sub-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.85rem;
+}
+
+.sub-table th, .sub-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+/* Allow food item name to wrap if too long */
+.sub-table td.cell-alimento {
+    white-space: normal;
+    font-weight: 600;
+    color: var(--text-bright);
+    min-width: 150px;
+}
+
+.sub-table th {
+    background: rgba(255, 255, 255, 0.02);
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+}
+
+.sub-table tbody tr {
+    transition: background var(--transition-fast);
+}
+
+.sub-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.sub-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.sub-table tbody tr.filtered-out {
+    display: none;
+}
+
+/* Highlight specific columns for visual hierarchy */
+.sub-table td.cell-calorias {
+    color: var(--accent-color);
+    font-weight: 700;
+    transition: color var(--transition-slow);
+}
+
+/* ==========================================================================
+   GENERAL RECOMMENDATIONS SECTION
+   ========================================================================== */
+.guidelines-section {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.guidelines-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-bright);
+}
+
+.guidelines-header svg {
+    color: var(--accent-color);
+    transition: color var(--transition-slow);
+}
+
+.guidelines-header h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.guidelines-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+}
+
+@media(min-width: 576px) {
+    .guidelines-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media(min-width: 992px) {
+    .guidelines-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.guideline-item {
+    background: rgba(255, 255, 255, 0.01);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.guideline-item:hover {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.guideline-item h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.guideline-item p {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+/* ==========================================================================
+   FOOTER SECTION
+   ========================================================================== */
+.app-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+}
+
+.app-footer p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.app-footer .footer-note {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+/* Hide control/carousel when elements are completely filter-hidden */
+.no-results-alert {
+    padding: 3rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    color: var(--text-secondary);
+    animation: fadeIn var(--transition-normal);
+}
+
+.no-results-alert svg {
+    color: var(--text-muted);
+}
+
+.no-results-alert h4 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.no-results-alert p {
+    font-size: 0.85rem;
+}
+
+
+/* ==========================================================================
+   VIEW 3: GUIDELINES VIEW STYLE PATCh
+   ========================================================================== */
+.guide-view-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 1.5rem;
+}
+
+.guide-view-header h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.guide-view-header p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.guide-cards-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.guide-main-card {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-left: 4px solid var(--success);
+}
+
+.guide-card-icon-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.guide-badge-glow {
+    font-size: 1.5rem;
+    filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.4));
+}
+
+.guide-main-card h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-bright);
+}
+
+.guide-intro {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.guide-bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.guide-bullet-list li {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    padding-left: 1.25rem;
+    position: relative;
+}
+
+.guide-bullet-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent-color);
+    font-weight: 700;
+    transition: color var(--transition-slow);
+}
+
+.guide-details-columns {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+@media(min-width: 768px) {
+    .guide-details-columns {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.guide-col-card {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.col-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.5rem;
+}
+
+.col-icon {
+    font-size: 1.2rem;
+}
+
+.guide-col-card h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.col-helper {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.guide-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.guide-tag {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    transition: all var(--transition-fast);
+}
+
+.guide-tag:hover {
+    color: var(--text-primary);
+    background: var(--accent-soft);
+    border-color: rgba(var(--accent-color-rgb), 0.25);
+}
+
+.col-bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.col-bullet-list li {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    padding-left: 1rem;
+    position: relative;
+}
+
+.col-bullet-list li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--accent-color);
+    font-weight: 900;
+    transition: color var(--transition-slow);
+}
+
+.beverages-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.bev-group {
+    padding: 8px;
+    border-radius: 8px;
+}
+
+.bev-group.forbidden {
+    background: rgba(239, 68, 68, 0.03);
+    border-left: 2px solid #ef4444;
+}
+
+.bev-group.forbidden h5 {
+    color: #ef4444;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.bev-group.allowed {
+    background: rgba(16, 185, 129, 0.03);
+    border-left: 2px solid #10b981;
+}
+
+.bev-group.allowed h5 {
+    color: #10b981;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    margin-top: 0.25rem;
+}
+
+.bev-group.allowed h5:first-child {
+    margin-top: 0;
+}
+
+.bev-group.allowed h5:not(:first-child) {
+    color: var(--warning);
+}
+
+.bev-group ul {
+    list-style: none;
+    padding-left: 0.75rem;
+}
+
+.bev-group ul li {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    position: relative;
+}
+
+.bev-group ul li::before {
+    content: '-';
+    position: absolute;
+    left: -0.75rem;
+    color: var(--text-muted);
+}
+
+/* ==========================================================================
+   VIEW 3: GUIDELINES VIEW STYLE PATCh
+   ========================================================================== */
+.guide-view-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 1.5rem;
+}
+
+.guide-view-header h2 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.guide-view-header p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.guide-cards-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.guide-main-card {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-left: 4px solid var(--success);
+}
+
+.guide-card-icon-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.guide-badge-glow {
+    font-size: 1.5rem;
+    filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.4));
+}
+
+.guide-main-card h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-bright);
+}
+
+.guide-intro {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.guide-bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.guide-bullet-list li {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    padding-left: 1.25rem;
+    position: relative;
+}
+
+.guide-bullet-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent-color);
+    font-weight: 700;
+    transition: color var(--transition-slow);
+}
+
+.guide-details-columns {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+@media(min-width: 768px) {
+    .guide-details-columns {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.guide-col-card {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.col-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.5rem;
+}
+
+.col-icon {
+    font-size: 1.2rem;
+}
+
+.guide-col-card h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-bright);
+}
+
+.col-helper {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.guide-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.guide-tag {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    transition: all var(--transition-fast);
+}
+
+.guide-tag:hover {
+    color: var(--text-primary);
+    background: var(--accent-soft);
+    border-color: rgba(var(--accent-color-rgb), 0.25);
+}
+
+.col-bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.col-bullet-list li {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    padding-left: 1rem;
+    position: relative;
+}
+
+.col-bullet-list li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--accent-color);
+    font-weight: 900;
+    transition: color var(--transition-slow);
+}
+
+.beverages-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.bev-group {
+    padding: 8px;
+    border-radius: 8px;
+}
+
+.bev-group.forbidden {
+    background: rgba(239, 68, 68, 0.03);
+    border-left: 2px solid #ef4444;
+}
+
+.bev-group.forbidden h5 {
+    color: #ef4444;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+.bev-group.allowed {
+    background: rgba(16, 185, 129, 0.03);
+    border-left: 2px solid #10b981;
+}
+
+.bev-group.allowed h5 {
+    color: #10b981;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    margin-top: 0.25rem;
+}
+
+.bev-group.allowed h5:first-child {
+    margin-top: 0;
+}
+
+.bev-group.allowed h5:not(:first-child) {
+    color: var(--warning);
+}
+
+.bev-group ul {
+    list-style: none;
+    padding-left: 0.75rem;
+}
+
+.bev-group ul li {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    position: relative;
+}
+
+.bev-group ul li::before {
+    content: '-';
+    position: absolute;
+    left: -0.75rem;
+    color: var(--text-muted);
+}
+</style>
+</head>
+<body class="gender-feminino"> <!-- Default class, changes dynamically to gender-masculino -->
+
+    <!-- Ambient Glow effects in background -->
+    <div class="ambient-glow glow-1" id="glow-1"></div>
+    <div class="ambient-glow glow-2" id="glow-2"></div>
+
+    <div class="app-container">
+        
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="header-logo">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="logo-icon">
+                    <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#logo-grad)" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M2 17L12 22L22 17" stroke="url(#logo-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2 12L12 17L22 12" stroke="url(#logo-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <defs>
+                        <linearGradient id="logo-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop class="stop-1" offset="0%" />
+                            <stop class="stop-2" offset="100%" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="header-titles">
+                    <h1 id="main-title">DESAFIO 15 DIAS</h1>
+                    <p class="subtitle">Sua Dieta Pronta para o Desafio com Renato Cariani</p>
+                </div>
+            </div>
+
+            <!-- Main Navigation Mode selector -->
+                        <!-- Main Navigation Mode selector -->
+                        <!-- Main Navigation Mode selector -->
+            <div class="nav-modes" id="nav-mode-selector">
+                <button class="nav-btn active" id="btn-mode-diet" onclick="setMode('diet')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    <span>Cardápios</span>
+                </button>
+                <button class="nav-btn" id="btn-mode-sub" onclick="setMode('sub')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                    <span>Substituições</span>
+                </button>
+                <button class="nav-btn" id="btn-mode-guide" onclick="setMode('guide')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <span>Diretrizes Gerais</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTROL PANEL: GENDER & SEARCH -->
+        <section class="control-panel glass">
+            <!-- Gender Selector tab -->
+            <div class="gender-selector">
+                <span class="selector-label">Gênero:</span>
+                <div class="gender-btn-group">
+                    <button class="gender-btn active female" id="gender-female" onclick="setGender('feminino')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="9" r="4"/><path d="M12 13v7M9 17h6"/></svg>
+                        <span>Feminino (900 kcal)</span>
+                    </button>
+                    <button class="gender-btn male" id="gender-male" onclick="setGender('masculino')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="14" r="5"/><path d="M19 5L13.5 10.5M14 5h5v5"/></svg>
+                        <span>Masculino (1305 kcal)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search box across ingredients/substitutions -->
+            <div class="search-box">
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="search-input" placeholder="Buscar alimento, ingrediente ou porção..." oninput="handleSearch(this.value)">
+                    <button class="search-clear-btn" id="search-clear" onclick="clearSearch()" style="display: none;">&times;</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CAROUSEL TRACK: DAY SELECTOR (Only visible in Diet Mode) -->
+        <section class="day-selector-section" id="day-selector-section">
+            <h2 class="section-title-hidden">Selecione o Dia</h2>
+            <button class="scroll-arrow prev" onclick="scrollDays(-1)">&#8249;</button>
+            <div class="days-track" id="days-track">
+                <!-- Day buttons generated by app.js -->
+            </div>
+            <button class="scroll-arrow next" onclick="scrollDays(1)">&#8250;</button>
+        </section>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="main-workspace" id="main-content">
+            
+            <!-- VIEW 1: DIET VIEW -->
+            <div class="view-panel active" id="panel-diet-view">
+                
+                <!-- Diet Info Panel Grid -->
+                <div class="diet-layout-grid">
+                    
+                    <!-- Left Column: Calories Badge and permitted vegetables -->
+                    <div class="diet-side-panel">
+                        <!-- Calorie Gauge -->
+                        <div class="calories-meter-card glass">
+                            <div class="calories-meter">
+                                <svg class="progress-ring" width="120" height="120">
+                                    <circle class="progress-ring-circle-bg" stroke="rgba(255,255,255,0.05)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+                                    <circle class="progress-ring-circle" id="calories-progress" stroke="url(#accent-grad)" stroke-width="8" stroke-dasharray="314.16" stroke-dashoffset="314.16" fill="transparent" r="50" cx="60" cy="60"/>
+                                </svg>
+                                <div class="meter-text">
+                                    <span class="meter-num" id="info-calories">900</span>
+                                    <span class="meter-unit">kcal / dia</span>
+                                </div>
+                            </div>
+                            <div class="day-display-label">
+                                <span class="label-accent" id="info-current-day-label">DIA 01</span>
+                                <span class="label-sub">do tratamento</span>
+                            </div>
+                        </div>
+
+                        <!-- Permitted Vegetables Card -->
+                        <div class="vegetables-card glass">
+                            <div class="card-header">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v12M6 12h12"/></svg>
+                                <h3>Vegetais Permitidos</h3>
+                            </div>
+                            <p class="vegetable-helper">Você pode consumir estas folhas e vegetais à vontade no almoço e jantar:</p>
+                            <div class="vegetable-tags-grid" id="vegetables-tags-container">
+                                <!-- Tags loaded dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: 3 Principal Meals -->
+                    <div class="diet-meals-container">
+                        <div class="section-header">
+                            <h2>Sugestão de Cardápio do Dia</h2>
+                            <span class="badge-total" id="meal-count-badge">3 refeições principais</span>
+                        </div>
+
+                        <div class="meals-grid">
+                            <!-- ALMOÇO CARD -->
+                            <div class="meal-card glass" id="card-almoco">
+                                <div class="meal-header">
+                                    <div class="meal-title-group">
+                                        <div class="meal-icon-box almoco">
+                                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3>Almoço</h3>
+                                            <span class="meal-time">12:00 - 13:30</span>
+                                        </div>
+                                    </div>
+                                    <div class="meal-calories-badge" id="badge-calories-almoco">290 kcal</div>
+                                </div>
+                                <div class="meal-body">
+                                    <ul class="meal-ingredients-list" id="list-ingredients-almoco">
+                                        <!-- List of ingredients -->
+                                    </ul>
+                                    <!-- Collapsible observation box -->
+                                    <div class="meal-observation" id="obs-almoco" style="display: none;">
+                                        <strong>Obs:</strong> <span class="obs-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- LANCHE CARD -->
+                            <div class="meal-card glass" id="card-lanche">
+                                <div class="meal-header">
+                                    <div class="meal-title-group">
+                                        <div class="meal-icon-box lanche">
+                                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3>Lanche da Tarde</h3>
+                                            <span class="meal-time">16:00 - 17:00</span>
+                                        </div>
+                                    </div>
+                                    <div class="meal-calories-badge" id="badge-calories-lanche">320 kcal</div>
+                                </div>
+                                <div class="meal-body">
+                                    <ul class="meal-ingredients-list" id="list-ingredients-lanche">
+                                        <!-- List of ingredients -->
+                                    </ul>
+                                    <div class="meal-observation" id="obs-lanche" style="display: none;">
+                                        <strong>Obs:</strong> <span class="obs-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- JANTAR CARD -->
+                            <div class="meal-card glass" id="card-jantar">
+                                <div class="meal-header">
+                                    <div class="meal-title-group">
+                                        <div class="meal-icon-box jantar">
+                                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                        </div>
+                                        <div>
+                                            <h3>Jantar</h3>
+                                            <span class="meal-time">19:30 - 21:00</span>
+                                        </div>
+                                    </div>
+                                    <div class="meal-calories-badge" id="badge-calories-jantar">290 kcal</div>
+                                </div>
+                                <div class="meal-body">
+                                    <ul class="meal-ingredients-list" id="list-ingredients-jantar">
+                                        <!-- List of ingredients -->
+                                    </ul>
+                                    <div class="meal-observation" id="obs-jantar" style="display: none;">
+                                        <strong>Obs:</strong> <span class="obs-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: SUBSTITUTION PANEL -->
+            <div class="view-panel" id="panel-sub-view">
+                <div class="sub-view-header">
+                    <div class="title-meta">
+                        <h2>Módulo de Opções de Substituição</h2>
+                        <p>Substitua alimentos mantendo equivalência nutricional ideal para seu gênero.</p>
+                    </div>
+                    <div class="search-stats" id="sub-search-count" style="display: none;">
+                        Encontrados <span class="count-num">0</span> correspondentes
+                    </div>
+                </div>
+
+                <!-- Live Search results grid or entire categories -->
+                <div class="sub-tables-container" id="sub-tables-container">
+                    <!-- Tables loaded dynamically by app.js -->
+                </div>
+            </div>
+
+        
+            
+            <!-- VIEW 3: GUIDELINES PANEL -->
+            <div class="view-panel" id="panel-guide-view">
+                <div class="guide-view-header">
+                    <h2>Diretrizes & Considerações Finais</h2>
+                    <p>Recomendações e orientações essenciais extraídas dos cardápios e do manual de Renato Cariani.</p>
+                </div>
+                
+                <div class="guide-cards-grid">
+                    <!-- Cards will display detailed recommendations -->
+                    <div class="guide-main-card glass">
+                        <div class="guide-card-icon-header">
+                            <span class="guide-badge-glow">🍀</span>
+                            <h3>BOA SORTE E FOCO NO TRATAMENTO!</h3>
+                        </div>
+                        <p class="guide-intro">
+                            Mantenha o foco, a dedicação e a disciplina do início ao fim do tratamento. Algumas pessoas começam com tudo e aos poucos vão relaxando na sugestão de cardápio e na suplementação, e quando percebem já estão totalmente fora do tratamento.
+                        </p>
+                        <ul class="guide-bullet-list">
+                            <li><strong>Siga à risca:</strong> Siga exatamente a sugestão de cardápio, evite comer fora de hora, evite comer qualquer coisa que não esteja no cardápio e evite inverter os alimentos ou as refeições.</li>
+                            <li><strong>Alterações:</strong> Quando precisar alterar qualquer coisa na sugestão de cardápio, entre em contato via e-mail ou telefone.</li>
+                            <li><strong>Sensação de Fome ou Ansiedade:</strong> Quando sentir fome ou ansiedade, opte por mastigar Trident, comer gelatina diet zero açúcar (à vontade), tomar café preto (amargo ou com adoçante), água, ou chá/chimarrão (amargo ou com adoçante).</li>
+                        </ul>
+                    </div>
+
+                    <div class="guide-details-columns">
+                        <!-- Column 1: Alimentos Liberados à Vontade -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">🥗</span>
+                                <h4>Folhas & Vegetais Permitidos</h4>
+                            </div>
+                            <p class="col-helper">Você pode consumir estas folhas e vegetais à vontade no almoço e no jantar (sem tempero):</p>
+                            <div class="guide-tag-list">
+                                <span class="guide-tag">Alface</span>
+                                <span class="guide-tag">Agrião</span>
+                                <span class="guide-tag">Acelga</span>
+                                <span class="guide-tag">Almeirão</span>
+                                <span class="guide-tag">Berinjela</span>
+                                <span class="guide-tag">Brócolis</span>
+                                <span class="guide-tag">Palmito (1 pedaço)</span>
+                                <span class="guide-tag">Couve-flor</span>
+                                <span class="guide-tag">Cebola</span>
+                                <span class="guide-tag">Chicória</span>
+                                <span class="guide-tag">Couve</span>
+                                <span class="guide-tag">Escarola</span>
+                                <span class="guide-tag">Espinafre</span>
+                                <span class="guide-tag">Chuchu</span>
+                                <span class="guide-tag">Pimentão</span>
+                                <span class="guide-tag">Broto de Alfafa</span>
+                                <span class="guide-tag">Pepino</span>
+                                <span class="guide-tag">Rabanete</span>
+                                <span class="guide-tag">Repolho</span>
+                                <span class="guide-tag">Rúcula</span>
+                                <span class="guide-tag">Alcachofra</span>
+                                <span class="guide-tag">Tomate</span>
+                                <span class="guide-tag">Vagem</span>
+                                <span class="guide-tag">Quiabo</span>
+                            </div>
+                        </div>
+
+                        <!-- Column 2: Bebidas e Hidratação -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">💧</span>
+                                <h4>Hidratação e Bebidas</h4>
+                            </div>
+                            <ul class="col-bullet-list">
+                                <li><strong>Meta Diária de Água:</strong> Tome no mínimo de 2 a 3 litros de água por dia. Invoque de <strong>30 a 50 ml de água por kg de peso corporal</strong> (Ex: 70kg necessita de 2,1L a 3,5L por dia).</li>
+                                <li><strong>Café:</strong> Liberado em qualquer horário, porém <strong>PRETO e AMARGO</strong> (ou com adoçante). Evite leite e açúcar.</li>
+                                <li><strong>Adoçantes:</strong> Todos os tipos liberados, com preferência para as opções mais saudáveis: <strong>Linea Sucralose</strong> e <strong>Stevia</strong>.</li>
+                                <li><strong>Líquidos com Refeição:</strong> É permitido tomar líquidos durante as refeições, mas evite em grande quantidade para não atrapalhar a digestão.</li>
+                            </ul>
+                        </div>
+
+                        <!-- Column 3: Bebidas Permitidas e Proibidas -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">🥤</span>
+                                <h4>Guia de Sucos e Refrigerantes</h4>
+                            </div>
+                            <div class="beverages-grid">
+                                <div class="bev-group forbidden">
+                                    <h5>❌ EVITE TOTALMENTE</h5>
+                                    <ul>
+                                        <li>Sucos naturais ou de caixinha</li>
+                                        <li>Água de coco natural ou industrializada</li>
+                                        <li>Bebidas energéticas normais (Gatorade, Red Bull)</li>
+                                        <li>Sucos artificiais em pó (tipo Tang)</li>
+                                        <li>Chá solúvel industrial com açúcar</li>
+                                        <li>Refrigerantes comuns</li>
+                                    </ul>
+                                </div>
+                                <div class="bev-group allowed">
+                                    <h5>✅ LIBERADOS À VONTADE</h5>
+                                    <ul>
+                                        <li>Água natural e chá sem açúcar (carqueja, hibisco, cavalinha, cidreira, etc.)</li>
+                                        <li>Suco Clight ou suco natural de limão sem açúcar</li>
+                                        <li>Chimarrão amargo</li>
+                                    </ul>
+                                    <h5>⚠️ MODERAÇÃO (ZERO AÇÚCAR)</h5>
+                                    <ul>
+                                        <li>Água com gás e chás industriais zero (Green Tea, Feel Good)</li>
+                                        <li>Refrigerante zero/light/diet</li>
+                                        <li>Energético zero calorias (Red Bull Sugar Free, Nitrix Zero)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Column 4: Hábitos e Organização -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">🗓️</span>
+                                <h4>Hábitos & Adaptação</h4>
+                            </div>
+                            <ul class="col-bullet-list">
+                                <li><strong>Sono Reparador:</strong> Dormir no mínimo de 6 a 7 horas por dia é essencial no tratamento. Dormir antes da meia-noite é altamente indicado.</li>
+                                <li><strong>Planejamento:</strong> Tenha os alimentos comprados para 1 ou 2 semanas para evitar correria. Organização é o segredo do sucesso.</li>
+                                <li><strong>Ambiente Seguro:</strong> Mantenha fora de sua visão e alcance os alimentos que sabotam seu plano.</li>
+                                <li><strong>Mastigação Consciente:</strong> Mastigue bem os alimentos e coma devagar. O paladar leva 15 dias para se adaptar a novos sabores. Aprecie a comida!</li>
+                                <li><strong>Compensação:</strong> Caso fuja da dieta em algum momento, não desanime. Recupere o controle rapidamente e compense na atividade física.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <!-- VIEW 3: GUIDELINES PANEL -->
+            <div class="view-panel" id="panel-guide-view">
+                <div class="guide-view-header">
+                    <h2>Diretrizes & Considerações Finais</h2>
+                    <p>Recomendações e orientações essenciais extraídas dos cardápios e do manual de Renato Cariani.</p>
+                </div>
+                
+                <div class="guide-cards-grid">
+                    <!-- Cards will display detailed recommendations -->
+                    <div class="guide-main-card glass">
+                        <div class="guide-card-icon-header">
+                            <span class="guide-badge-glow">🍀</span>
+                            <h3>BOA SORTE E FOCO NO TRATAMENTO!</h3>
+                        </div>
+                        <p class="guide-intro">
+                            Mantenha o foco, a dedicação e a disciplina do início ao fim do tratamento. Algumas pessoas começam com tudo e aos poucos vão relaxando na sugestão de cardápio e na suplementação, e quando percebem já estão totalmente fora do tratamento.
+                        </p>
+                        <ul class="guide-bullet-list">
+                            <li><strong>Siga à risca:</strong> Siga exatamente a sugestão de cardápio, evite comer fora de hora, evite comer qualquer coisa que não esteja no cardápio e evite inverter os alimentos ou as refeições.</li>
+                            <li><strong>Alterações:</strong> Quando precisar alterar qualquer coisa na sugestão de cardápio, entre em contato via e-mail ou telefone.</li>
+                            <li><strong>Sensação de Fome ou Ansiedade:</strong> Quando sentir fome ou ansiedade, opte por mastigar Trident, comer gelatina diet zero açúcar (à vontade), tomar café preto (amargo ou com adoçante), água, ou chá/chimarrão (amargo ou com adoçante).</li>
+                        </ul>
+                    </div>
+
+                    <div class="guide-details-columns">
+                        <!-- Column 1: Alimentos Liberados à Vontade -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">🥗</span>
+                                <h4>Folhas & Vegetais Permitidos</h4>
+                            </div>
+                            <p class="col-helper">Você pode consumir estas folhas e vegetais à vontade no almoço e no jantar (sem tempero):</p>
+                            <div class="guide-tag-list">
+                                <span class="guide-tag">Alface</span>
+                                <span class="guide-tag">Agrião</span>
+                                <span class="guide-tag">Acelga</span>
+                                <span class="guide-tag">Almeirão</span>
+                                <span class="guide-tag">Berinjela</span>
+                                <span class="guide-tag">Brócolis</span>
+                                <span class="guide-tag">Palmito (1 pedaço)</span>
+                                <span class="guide-tag">Couve-flor</span>
+                                <span class="guide-tag">Cebola</span>
+                                <span class="guide-tag">Chicória</span>
+                                <span class="guide-tag">Couve</span>
+                                <span class="guide-tag">Escarola</span>
+                                <span class="guide-tag">Espinafre</span>
+                                <span class="guide-tag">Chuchu</span>
+                                <span class="guide-tag">Pimentão</span>
+                                <span class="guide-tag">Broto de Alfafa</span>
+                                <span class="guide-tag">Pepino</span>
+                                <span class="guide-tag">Rabanete</span>
+                                <span class="guide-tag">Repolho</span>
+                                <span class="guide-tag">Rúcula</span>
+                                <span class="guide-tag">Alcachofra</span>
+                                <span class="guide-tag">Tomate</span>
+                                <span class="guide-tag">Vagem</span>
+                                <span class="guide-tag">Quiabo</span>
+                            </div>
+                        </div>
+
+                        <!-- Column 2: Bebidas e Hidratação -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">💧</span>
+                                <h4>Hidratação e Bebidas</h4>
+                            </div>
+                            <ul class="col-bullet-list">
+                                <li><strong>Meta Diária de Água:</strong> Tome no mínimo de 2 a 3 litros de água por dia. Invoque de <strong>30 a 50 ml de água por kg de peso corporal</strong> (Ex: 70kg necessita de 2,1L a 3,5L por dia).</li>
+                                <li><strong>Café:</strong> Liberado em qualquer horário, porém <strong>PRETO e AMARGO</strong> (ou com adoçante). Evite leite e açúcar.</li>
+                                <li><strong>Adoçantes:</strong> Todos os tipos liberados, com preferência para as opções mais saudáveis: <strong>Linea Sucralose</strong> e <strong>Stevia</strong>.</li>
+                                <li><strong>Líquidos com Refeição:</strong> É permitido tomar líquidos durante as refeições, mas evite em grande quantidade para não atrapalhar a digestão.</li>
+                            </ul>
+                        </div>
+
+                        <!-- Column 3: Bebidas Permitidas e Proibidas -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">🥤</span>
+                                <h4>Guia de Sucos e Refrigerantes</h4>
+                            </div>
+                            <div class="beverages-grid">
+                                <div class="bev-group forbidden">
+                                    <h5>❌ EVITE TOTALMENTE</h5>
+                                    <ul>
+                                        <li>Sucos naturais ou de caixinha</li>
+                                        <li>Água de coco natural ou industrializada</li>
+                                        <li>Bebidas energéticas normais (Gatorade, Red Bull)</li>
+                                        <li>Sucos artificiais em pó (tipo Tang)</li>
+                                        <li>Chá solúvel industrial com açúcar</li>
+                                        <li>Refrigerantes comuns</li>
+                                    </ul>
+                                </div>
+                                <div class="bev-group allowed">
+                                    <h5>✅ LIBERADOS À VONTADE</h5>
+                                    <ul>
+                                        <li>Água natural e chá sem açúcar (carqueja, hibisco, cavalinha, cidreira, etc.)</li>
+                                        <li>Suco Clight ou suco natural de limão sem açúcar</li>
+                                        <li>Chimarrão amargo</li>
+                                    </ul>
+                                    <h5>⚠️ MODERAÇÃO (ZERO AÇÚCAR)</h5>
+                                    <ul>
+                                        <li>Água com gás e chás industriais zero (Green Tea, Feel Good)</li>
+                                        <li>Refrigerante zero/light/diet</li>
+                                        <li>Energético zero calorias (Red Bull Sugar Free, Nitrix Zero)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Column 4: Hábitos e Organização -->
+                        <div class="guide-col-card glass">
+                            <div class="col-card-header">
+                                <span class="col-icon">🗓️</span>
+                                <h4>Hábitos & Adaptação</h4>
+                            </div>
+                            <ul class="col-bullet-list">
+                                <li><strong>Sono Reparador:</strong> Dormir no mínimo de 6 a 7 horas por dia é essencial no tratamento. Dormir antes da meia-noite é altamente indicado.</li>
+                                <li><strong>Planejamento:</strong> Tenha os alimentos comprados para 1 ou 2 semanas para evitar correria. Organização é o segredo do sucesso.</li>
+                                <li><strong>Ambiente Seguro:</strong> Mantenha fora de sua visão e alcance os alimentos que sabotam seu plano.</li>
+                                <li><strong>Mastigação Consciente:</strong> Mastigue bem os alimentos e coma devagar. O paladar leva 15 dias para se adaptar a novos sabores. Aprecie a comida!</li>
+                                <li><strong>Compensação:</strong> Caso fuja da dieta em algum momento, não desanime. Recupere o controle rapidamente e compense na atividade física.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+</main>
+
+        <!-- GENERAL GUIDELINES & SUPPORT -->
+        <section class="guidelines-section glass">
+            <div class="guidelines-header">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <h2>Recomendações Gerais do Tratamento</h2>
+            </div>
+            <div class="guidelines-grid">
+                <div class="guideline-item">
+                    <h4>☕ Café da Dieta</h4>
+                    <p>Liberado em qualquer horário do dia. Tome preto e amargo (ou com adoçante). Sem leite e sem açúcar.</p>
+                </div>
+                <div class="guideline-item">
+                    <h4>🧪 Adoçantes Indicados</h4>
+                    <p>Todos os tipos estão liberados. As opções mais saudáveis e indicadas são o Linea Sucralose e Stevia.</p>
+                </div>
+                <div class="guideline-item">
+                    <h4>💧 Hidratação</h4>
+                    <p>Invoque a meta de <strong>30 a 50 ml de água por kg de peso</strong>. Exemplo: 70kg necessita de 2,1L a 3,5L por dia.</p>
+                </div>
+                <div class="guideline-item">
+                    <h4>❌ Bebidas Proibidas</h4>
+                    <p>Evite sucos naturais ou de caixinha, água de coco, bebidas energéticas normais, refrigerantes comuns.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>Desafio 15 Dias &copy; 2026. Feito com amor e ciência nutricional.</p>
+            <p class="footer-note">Desenvolvido em parceria com Antigravity.</p>
+        </footer>
+
+    </div>
+
+    <!-- Accent Gradients definitions for progress rings -->
+    <svg width="0" height="0" class="gradient-defs">
+        <defs>
+            <linearGradient id="accent-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop class="accent-stop-1" offset="0%"/>
+                <stop class="accent-stop-2" offset="100%"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- Scripts -->
+    <script>
+// Embedded Database
+const cardapioData = {
+  "diets": {
+    "feminino": {
+      "1": {
+        "almoco": {
+          "text": "Dieta 1\nALMOÇO\nBatata inglesa 200g\nFrango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 1",
+            "ALMOÇO",
+            "Batata inglesa 200g",
+            "Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "lanche": {
+          "text": "Iogurte desnatado 300ml + Aveia 20g",
+          "items": [
+            "Iogurte desnatado 300ml + Aveia 20g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Batata doce 130g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Batata doce 130g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "2": {
+        "almoco": {
+          "text": "Dieta 2\nALMOÇO\nBatata doce 130g + Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 2",
+            "ALMOÇO",
+            "Batata doce 130g + Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "lanche": {
+          "text": "Pão de forma integral 2 fatias + Frango desfiado 60g + requeijão light 20g\nMorango 150g",
+          "items": [
+            "Pão de forma integral 2 fatias + Frango desfiado 60g + requeijão light 20g",
+            "Morango 150g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz 55g + feijão 70g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Arroz 55g + feijão 70g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "3": {
+        "almoco": {
+          "text": "Dieta 3\nALMOÇO\nAbóbor a cabotia 260g + P eix e grelhado tilápia 135g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 3",
+            "ALMOÇO",
+            "Abóbor a cabotia 260g + P eix e grelhado tilápia 135g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "T orr ada integral 5 unidades\nQueijo branco 40g\nMelão 140g",
+          "items": [
+            "T orr ada integral 5 unidades",
+            "Queijo branco 40g",
+            "Melão 140g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz 55g + lentilha 60g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCebola\nChicória\ncouve\nE scar ola\nEspinafre\nchuchu\nP iment ão\nBr ot o de alf af a\nP epino\nRabanete\nR epolho\nR ú cula\nAlcachofra\ntomate\nV age m\nQ uiabo\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCebola\nChicória\ncouve\nE scar ola\nEspinafre\nchuchu\nP iment ão\nBr ot o de alf af a\nP epino\nRabanete\nR epolho\nR ú cula\nAlcachofra\ntomate\nV age m\nQ uiabo",
+          "items": [
+            "Arroz 55g + lentilha 60g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "4": {
+        "almoco": {
+          "text": "à Dieta 4\nALMOÇO\nMandioca 75g\nCarne moída 110g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 4",
+            "ALMOÇO",
+            "Mandioca 75g",
+            "Carne moída 110g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "L eit e desnatado 300ml\nBanana 110g\nAveia em flocos 25g",
+          "items": [
+            "L eit e desnatado 300ml",
+            "Banana 110g",
+            "Aveia em flocos 25g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Batata inglesa 200g + Carne moída 110g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCebola\nChicória\ncouve\nE scar ola\nEspinafre\nChuch u\nP iment ão\nBr ot o de alf af a\nP epino\nRabanete\nR epolho\nR ú cula\nAlcachofra\ntomate\nV age m\nQ uiabo\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCebola\nChicória\ncouve\nE scar ola\nEspinafre\nChuch u\nP iment ão\nBr ot o de alf af a\nP epino\nRabanete\nR epolho\nR ú cula\nAlcachofra\ntomate\nV age m\nQ uiabo",
+          "items": [
+            "Batata inglesa 200g + Carne moída 110g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "5": {
+        "almoco": {
+          "text": "à Dieta 5\nALMOÇO\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 5",
+            "ALMOÇO",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "Arroz branco 80g + Salmão 120g ( comer somente 2x na semana)"
+          ]
+        },
+        "lanche": {
+          "text": "L eit e desnatado 300ml\nGranola sem açúcar 30g\nMamão 170g",
+          "items": [
+            "L eit e desnatado 300ml",
+            "Granola sem açúcar 30g",
+            "Mamão 170g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Batata doce 130g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nBrócolis\nPalmito\nCouve-flor\nCebola\nChicória\nCouve\nEscarola\nEspinafre\nChuchu\nPimentão\nBroto de alfafa\nPepino\nRabanete\nRepolho\nRúcula\nAlcachofra\ntomate\nV age m\nQuiabo\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nBrócolis\nPalmito\nCouve-flor\nCebola\nChicória\nCouve\nEscarola\nEspinafre\nChuchu\nPimentão\nBroto de alfafa\nPepino\nRabanete\nRepolho\nRúcula\nAlcachofra\ntomate\nV age m\nQuiabo",
+          "items": [
+            "Batata doce 130g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "6": {
+        "almoco": {
+          "text": "à Dieta 6\nALMOÇO\nInhame 80g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 6",
+            "ALMOÇO",
+            "Inhame 80g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "Pão francês 1 unidade\nOv os mexidos (3 clar as 1 gema) + requeijão light 20g\nMaçã 65g",
+          "items": [
+            "Pão francês 1 unidade",
+            "Ov os mexidos (3 clar as 1 gema) + requeijão light 20g",
+            "Maçã 65g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz branco 80g + Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nO p ç õ es d e vegetais :\nAlface\nAgrião\nAcelga\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCo uv e -fl or\nCe b ol a\nC h ic ó ri a\nCo uv e\nEscarola\nE s p inaf r e\nC hu c hu\nPimentão\nB r ot o d e alf af a\nP e p in o\nRa b anet e\nR e pãol ho\nRúcula\nA lcac h of r a\ntomate\nVagem\nQu ia b o\nO p ç õ es d e vegetais :\nAlface\nAgrião\nAcelga\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCo uv e -fl or\nCe b ol a\nC h ic ó ri a\nCo uv e\nEscarola\nE s p inaf r e\nC hu c hu\nPimentão\nB r ot o d e alf af a\nP e p in o\nRa b anet e\nR e pãol ho\nRúcula\nA lcac h of r a\ntomate\nVagem\nQu ia b o",
+          "items": [
+            "Arroz branco 80g + Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "7": {
+        "almoco": {
+          "text": "à Dieta 7\nALMOÇO\nMacarr ão 75g\nCarne moída 110g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 7",
+            "ALMOÇO",
+            "Macarr ão 75g",
+            "Carne moída 110g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "Pão de forma integral 2 fatias + A tum light 75g + requeijão light 30g\nKiwi 110g",
+          "items": [
+            "Pão de forma integral 2 fatias + A tum light 75g + requeijão light 30g",
+            "Kiwi 110g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Abóbor a cabotia 260g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCouve-flor\nCe b ol a\nC h ic ó ri a\nCouve\nEscarola\nEspinafre\nC hu c hu\nPimentão\nBroto de alfafa\nPepino\nRa b anet e\nR epol ho\nRúcula\nA lcac h of r a\ntomate\nV age m\nQu ia b o\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCouve-flor\nCe b ol a\nC h ic ó ri a\nCouve\nEscarola\nEspinafre\nC hu c hu\nPimentão\nBroto de alfafa\nPepino\nRa b anet e\nR epol ho\nRúcula\nA lcac h of r a\ntomate\nV age m\nQu ia b o",
+          "items": [
+            "Abóbor a cabotia 260g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "8": {
+        "almoco": {
+          "text": "à Dieta 8\nALMOÇO\nArroz 40g + quinoa 20g\nP eix e grelhado tilápia 135g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 8",
+            "ALMOÇO",
+            "Arroz 40g + quinoa 20g",
+            "P eix e grelhado tilápia 135g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "T orr ada integral 5 unidades\nCott age 35g\nMelão 205g + av eia 15g",
+          "items": [
+            "T orr ada integral 5 unidades",
+            "Cott age 35g",
+            "Melão 205g + av eia 15g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz 55g + lentilha 60g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCe b ola\nC h icória\ncouve\nE scar ola\nEspinafre\nC h uc hu\nP iment ão\nBr ot o de alf af a\nP epino\nRa b anet e\nR epol h o\nR ú cula\nA lcac h of r a\ntomate\nV age m\nQ uia b o\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCe b ola\nC h icória\ncouve\nE scar ola\nEspinafre\nC h uc hu\nP iment ão\nBr ot o de alf af a\nP epino\nRa b anet e\nR epol h o\nR ú cula\nA lcac h of r a\ntomate\nV age m\nQ uia b o",
+          "items": [
+            "Arroz 55g + lentilha 60g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "9": {
+        "almoco": {
+          "text": "à Dieta 9\nALMOÇO\nArroz 55g + milho 35g\nCarne moída 110g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 9",
+            "ALMOÇO",
+            "Arroz 55g + milho 35g",
+            "Carne moída 110g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "T apioca 70g\nCarne moída 50g\nRequeijão light 30g",
+          "items": [
+            "T apioca 70g",
+            "Carne moída 50g",
+            "Requeijão light 30g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Mandioca 75g\nFrango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCe b ola\nC h icória\ncouve\nE scar ola\nEspinafre\nC h uc hu\nP iment ão\nBr ot o de alf af a\nP epino\nRa b anet e\nR epol h o\nR ú cula\nA lcac h of r a\ntomate\nV age m\nQ uia b o\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCe b ola\nC h icória\ncouve\nE scar ola\nEspinafre\nC h uc hu\nP iment ão\nBr ot o de alf af a\nP epino\nRa b anet e\nR epol h o\nR ú cula\nA lcac h of r a\ntomate\nV age m\nQ uia b o",
+          "items": [
+            "Mandioca 75g",
+            "Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "10": {
+        "almoco": {
+          "text": "à Dieta 10\nALMOÇO\nMandioquinha 120g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 10",
+            "ALMOÇO",
+            "Mandioquinha 120g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "B olacha de Arroz 30g\nOv os mexidos 2 unidades + cott age 20g\nMelancia 160g",
+          "items": [
+            "B olacha de Arroz 30g",
+            "Ov os mexidos 2 unidades + cott age 20g",
+            "Melancia 160g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nO p ç õ es d e vegetais :\nAlface\nAgrião\nAcelga\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCo uv e -fl or\nCe b ol a\nC h ic ó ri a\nCo uv e\nEscarola\nE s p inaf r e\nC hu c hu\nPimentão\nB r ot o d e alf af a\nP e p in o\nRa b anet e\nR e pãol ho\nRúcula\nA lcac h of r a\ntomate\nVagem\nQu ia b o\nO p ç õ es d e vegetais :\nAlface\nAgrião\nAcelga\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCo uv e -fl or\nCe b ol a\nC h ic ó ri a\nCo uv e\nEscarola\nE s p inaf r e\nC hu c hu\nPimentão\nB r ot o d e alf af a\nP e p in o\nRa b anet e\nR e pãol ho\nRúcula\nA lcac h of r a\ntomate\nVagem\nQu ia b o",
+          "items": [
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "Arroz 55g + lentilha 60g + Salmão 120g ( comer somente 2x na semana)"
+          ]
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "11": {
+        "almoco": {
+          "text": "à Dieta 11\nALMOÇO\nArroz 55g + er vilha 45g\nFrango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 11",
+            "ALMOÇO",
+            "Arroz 55g + er vilha 45g",
+            "Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "Aveia 40g (mingau )\nWhey 30g\nBanana 40g",
+          "items": [
+            "Aveia 40g (mingau )",
+            "Whey 30g",
+            "Banana 40g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz 55g + feijão 70g + P eix e grelhado tilápia 135g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCouve-flor\nCe b ol a\nC h ic ó ri a\nCouve\nEscarola\nEspinafre\nC hu c hu\nPimentão\nBroto de alfafa\nPepino\nRa b anet e\nR epol ho\nRúcula\nA lcac h of r a\ntomate\nV age m\nQu ia b o\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCouve-flor\nCe b ol a\nC h ic ó ri a\nCouve\nEscarola\nEspinafre\nC hu c hu\nPimentão\nBroto de alfafa\nPepino\nRa b anet e\nR epol ho\nRúcula\nA lcac h of r a\ntomate\nV age m\nQu ia b o",
+          "items": [
+            "Arroz 55g + feijão 70g + P eix e grelhado tilápia 135g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "12": {
+        "almoco": {
+          "text": "à Dieta 12\nALMOÇO\nMacarr ão 75g\nBife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 12",
+            "ALMOÇO",
+            "Macarr ão 75g",
+            "Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "lanche": {
+          "text": "L eit e desnatado 350ml\nMamão 200g\nWhey 30g",
+          "items": [
+            "L eit e desnatado 350ml",
+            "Mamão 200g",
+            "Whey 30g"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Batata doce 130g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nBrócolis\nPalmito\nCouve-flor\nCebola\nChicória\nCouve\nEscarola\nEspinafre\nChuchu\nPimentão\nBroto de alfafa\nPepino\nRabanete\nRepolho\nRúcula\nAlcachofra\ntomate\nV age m\nQuiabo\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nBrócolis\nPalmito\nCouve-flor\nCebola\nChicória\nCouve\nEscarola\nEspinafre\nChuchu\nPimentão\nBroto de alfafa\nPepino\nRabanete\nRepolho\nRúcula\nAlcachofra\ntomate\nV age m\nQuiabo",
+          "items": [
+            "Batata doce 130g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "13": {
+        "almoco": {
+          "text": "à Dieta 13\nALMOÇO\nBatata inglesa 200g + P eix e grelhado tilápia 135g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 13",
+            "ALMOÇO",
+            "Batata inglesa 200g + P eix e grelhado tilápia 135g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "lanche": {
+          "text": "Uv a 130g\nAbacaxi 150g\nIogurte desnatado 350ml",
+          "items": [
+            "Uv a 130g",
+            "Abacaxi 150g",
+            "Iogurte desnatado 350ml"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Abóbor a cabotia 260g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCebola\nChicória\ncouve\nE scar ola\nEspinafre\nChuch u\nP iment ão\nBr ot o de alf af a\nP epino\nRabanete\nR epolho\nR ú cula\nAlcachofra\ntomate\nV age m\nQ uiabo\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCebola\nChicória\ncouve\nE scar ola\nEspinafre\nChuch u\nP iment ão\nBr ot o de alf af a\nP epino\nRabanete\nR epolho\nR ú cula\nAlcachofra\ntomate\nV age m\nQ uiabo",
+          "items": [
+            "Abóbor a cabotia 260g + Frango grelhado (sassami) 120g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "14": {
+        "almoco": {
+          "text": "à Dieta 14\nALMOÇO\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 14",
+            "ALMOÇO",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "Arroz 55g + feijão 70g + Salmão 120g ( comer somente 2x na semana)"
+          ]
+        },
+        "lanche": {
+          "text": "T orr ada integral 4 unidades\nOmelet e 2 o v os int eir os + 15g de queijo branco",
+          "items": [
+            "T orr ada integral 4 unidades",
+            "Omelet e 2 o v os int eir os + 15g de queijo branco"
+          ],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Macarr ão 75g\nBife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCouve-flor\nCe b ol a\nC h ic ó ri a\nCouve\nEscarola\nEspinafre\nC hu c hu\nPimentão\nBroto de alfafa\nPepino\nRa b anet e\nR epol ho\nRúcula\nA lcac h of r a\ntomate\nV age m\nQu ia b o\nOpções deveget ais :\nAlface\nA griã o\nA celg a\nAlmeirão\nBerinjela\nB r ó coli s\nPalmito\nCouve-flor\nCe b ol a\nC h ic ó ri a\nCouve\nEscarola\nEspinafre\nC hu c hu\nPimentão\nBroto de alfafa\nPepino\nRa b anet e\nR epol ho\nRúcula\nA lcac h of r a\ntomate\nV age m\nQu ia b o",
+          "items": [
+            "Macarr ão 75g",
+            "Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      },
+      "15": {
+        "almoco": {
+          "text": "à Dieta 15\nALMOÇO\nArroz 80g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "à Dieta 15",
+            "ALMOÇO",
+            "Arroz 80g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": [
+            "Salmão 120g ( comer somente 2x na semana)"
+          ]
+        },
+        "lanche": {
+          "text": "",
+          "items": [],
+          "calories": 320,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz 80g + Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCe b ola\nC h icória\ncouve\nE scar ola\nEspinafre\nC h uc hu\nP iment ão\nBr ot o de alf af a\nP epino\nRa b anet e\nR epol h o\nR ú cula\nA lcac h of r a\ntomate\nV age m\nQ uia b o\nOpções deveget ais :\nA lf ace\nA grião\nA celga\nA lmeir ão\nB erinjela\nBr ócolis\nPalmito\ncouve-flor\nCe b ola\nC h icória\ncouve\nE scar ola\nEspinafre\nC h uc hu\nP iment ão\nBr ot o de alf af a\nP epino\nRa b anet e\nR epol h o\nR ú cula\nA lcac h of r a\ntomate\nV age m\nQ uia b o",
+          "items": [
+            "Arroz 80g + Bife grelhado (alcatra ou contrafilé ) 110g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 290,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 900
+      }
+    },
+    "masculino": {
+      "1": {
+        "almoco": {
+          "text": "Dieta 1\nALMOÇO\nArroz branco 165g + feijão 140g\nFrango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 1",
+            "ALMOÇO",
+            "Arroz branco 165g + feijão 140g",
+            "Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "Whey 30g\nAveia 15g",
+          "items": [
+            "Whey 30g",
+            "Aveia 15g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Mandioca 210g\nFrango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Mandioca 210g",
+            "Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "2": {
+        "almoco": {
+          "text": "Dieta 2\nALMOÇO\nMacarr ão 200g + Carne moída 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 2",
+            "ALMOÇO",
+            "Macarr ão 200g + Carne moída 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "Pão de forma integral 1 fatia + Frango desfiado 60g +  requeijão light 20g\nMorango 205g",
+          "items": [
+            "Pão de forma integral 1 fatia + Frango desfiado 60g +  requeijão light 20g",
+            "Morango 205g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz branco 165g + feijão 140g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Arroz branco 165g + feijão 140g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "3": {
+        "almoco": {
+          "text": "Dieta 3\nALMOÇO\nArroz branco 165g + lentilha 120g\nBife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 3",
+            "ALMOÇO",
+            "Arroz branco 165g + lentilha 120g",
+            "Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "T orr ada integral 4 unidades\nQueijo branco 40g\nMelão 100g",
+          "items": [
+            "T orr ada integral 4 unidades",
+            "Queijo branco 40g",
+            "Melão 100g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Mandioca 210g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Mandioca 210g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "4": {
+        "almoco": {
+          "text": "Dieta 4\nALMOÇO\nArroz branco 165g + milho 110g + P eix e grelhado tilápia 155g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 4",
+            "ALMOÇO",
+            "Arroz branco 165g + milho 110g + P eix e grelhado tilápia 155g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "L eit e desnatado 300ml\nBanana 85g\nAveia em flocos 20g",
+          "items": [
+            "L eit e desnatado 300ml",
+            "Banana 85g",
+            "Aveia em flocos 20g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Macarr ão 200g + Carne moída 130g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Macarr ão 200g + Carne moída 130g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "5": {
+        "almoco": {
+          "text": "Dieta 5\nALMOÇO\nArroz branco 225g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 5",
+            "ALMOÇO",
+            "Arroz branco 225g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": [
+            "Salmão 140g ( comer somente 2x na semana)"
+          ]
+        },
+        "lanche": {
+          "text": "Iogurte desnatado 300ml\nGranola sem açúcar 20g\nMamão 135g",
+          "items": [
+            "Iogurte desnatado 300ml",
+            "Granola sem açúcar 20g",
+            "Mamão 135g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Inhame 225g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Inhame 225g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "6": {
+        "almoco": {
+          "text": "Dieta 6\nALMOÇO\nBatata doce 345g\nFrango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 6",
+            "ALMOÇO",
+            "Batata doce 345g",
+            "Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "lanche": {
+          "text": "Pão francês 1 unidade + Ov os mexidos (3 clar as 1 gema)\nRequeijão light 15g",
+          "items": [
+            "Pão francês 1 unidade + Ov os mexidos (3 clar as 1 gema)",
+            "Requeijão light 15g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz branco 165g + feijão 140g + P eix e grelhado til á pia 155g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Arroz branco 165g + feijão 140g + P eix e grelhado til á pia 155g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "7": {
+        "almoco": {
+          "text": "Dieta 7\nALMOÇO\nBatata baroa 335g\nBife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 7",
+            "ALMOÇO",
+            "Batata baroa 335g",
+            "Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "lanche": {
+          "text": "Pão de forma integral 2 fatias + A tum light 75g\nRequeijão light 30g",
+          "items": [
+            "Pão de forma integral 2 fatias + A tum light 75g",
+            "Requeijão light 30g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Macarr ão 200g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Macarr ão 200g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "8": {
+        "almoco": {
+          "text": "Dieta 8\nALMOÇO\nArroz branco 165g + quinoa 25g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 8",
+            "ALMOÇO",
+            "Arroz branco 165g + quinoa 25g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": [
+            "Salmão 140g ( comer somente 2x na semana)"
+          ]
+        },
+        "lanche": {
+          "text": "T orr ada integral 4 unidades + Cott age 35g\nAveia 15g\nMelão 165g",
+          "items": [
+            "T orr ada integral 4 unidades + Cott age 35g",
+            "Aveia 15g",
+            "Melão 165g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz branco 165g + er vilha 115g\nFrango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Arroz branco 165g + er vilha 115g",
+            "Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "9": {
+        "almoco": {
+          "text": "Dieta 9\nALMOÇO\nMandioca 210g + Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 9",
+            "ALMOÇO",
+            "Mandioca 210g + Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "T apioca 60g\nCarne moída 50g\nRequeijão light 15g",
+          "items": [
+            "T apioca 60g",
+            "Carne moída 50g",
+            "Requeijão light 15g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Macarr ão 200g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Macarr ão 200g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "10": {
+        "almoco": {
+          "text": "Dieta 10\nALMOÇO\nMandioca 210g + Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 10",
+            "ALMOÇO",
+            "Mandioca 210g + Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "T apioca 60g\nCarne moída 50g\nRequeijão light 15g",
+          "items": [
+            "T apioca 60g",
+            "Carne moída 50g",
+            "Requeijão light 15g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Macarr ão 200g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Macarr ão 200g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "11": {
+        "almoco": {
+          "text": "Dieta 11\nALMOÇO\nArroz branco 165g + lentilha 120g\nFrango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 11",
+            "ALMOÇO",
+            "Arroz branco 165g + lentilha 120g",
+            "Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "Aveia 30g (mingau )\nWhey 30g\nBanana 40g",
+          "items": [
+            "Aveia 30g (mingau )",
+            "Whey 30g",
+            "Banana 40g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz branco 165g + feijão 140g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Arroz branco 165g + feijão 140g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "12": {
+        "almoco": {
+          "text": "Dieta 12\nALMOÇO\nArroz branco 220g + Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 12",
+            "ALMOÇO",
+            "Arroz branco 220g + Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "L eit e desnatado 300ml\nMamão 130g\nWhey 30g",
+          "items": [
+            "L eit e desnatado 300ml",
+            "Mamão 130g",
+            "Whey 30g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz branco 165g + quinoa 25g\nP eix e grelhado tilápia 155g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Arroz branco 165g + quinoa 25g",
+            "P eix e grelhado tilápia 155g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "13": {
+        "almoco": {
+          "text": "Dieta 13\nALMOÇO\nBatata doce 345g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 13",
+            "ALMOÇO",
+            "Batata doce 345g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "lanche": {
+          "text": "Uv a 110g\nAbacaxi 125g\nIogurte desnatado 300ml",
+          "items": [
+            "Uv a 110g",
+            "Abacaxi 125g",
+            "Iogurte desnatado 300ml"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Mandioquinha 335g + Carne moída 130g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Mandioquinha 335g + Carne moída 130g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "14": {
+        "almoco": {
+          "text": "Dieta 14\nALMOÇO\nMacarr ão 200g + P eix e grelhado tilápia 155g\nFolhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 14",
+            "ALMOÇO",
+            "Macarr ão 200g + P eix e grelhado tilápia 155g",
+            "Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "lanche": {
+          "text": "T orr ada integral 4 unidades",
+          "items": [
+            "T orr ada integral 4 unidades"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Arroz branco 165g + feijão 140g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Arroz branco 165g + feijão 140g + Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      },
+      "15": {
+        "almoco": {
+          "text": "Dieta 15\nALMOÇO\nBatata baroa 335g\nBife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Dieta 15",
+            "ALMOÇO",
+            "Batata baroa 335g",
+            "Bife grelhado 130g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": [
+            "A Batata deve ser pesada após cozinhar ."
+          ]
+        },
+        "lanche": {
+          "text": "Iogurte desnatado 300ml\nPera 100g\nAveia em flocos 15g",
+          "items": [
+            "Iogurte desnatado 300ml",
+            "Pera 100g",
+            "Aveia em flocos 15g"
+          ],
+          "calories": 273,
+          "observations": []
+        },
+        "jantar": {
+          "text": "Inhame 220g\nFrango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,\ntomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,\nlimão ou qualquer molho zero .",
+          "items": [
+            "Inhame 220g",
+            "Frango grelhado 140g e Folhas + vontade (alface , rúcula, agrião …) + legumes + vontade (brócolis ,",
+            "tomate , palmito (1 pedaço), abobrinha, chuchu, couve …) temperar com sal,",
+            "limão ou qualquer molho zero ."
+          ],
+          "calories": 516,
+          "observations": []
+        },
+        "vegetables": [
+          "Alface",
+          "Agrião",
+          "Acelga",
+          "Almeirão",
+          "Berinjela",
+          "Brócolis",
+          "Palmito",
+          "Couve-flor",
+          "Cebola",
+          "Chicória",
+          "Couve",
+          "Escarola",
+          "Espinafre",
+          "Chuchu",
+          "Pimentão",
+          "Broto de alfafa",
+          "Pepino",
+          "Rabanete",
+          "Repolho",
+          "Rúcula",
+          "Alcachofra",
+          "Tomate",
+          "Vagem",
+          "Quiabo"
+        ],
+        "total_calories": 1305
+      }
+    }
+  },
+  "substitutions": {
+    "feminino": [
+      {
+        "title": "Carboidratos Complexos",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Carboidratos",
+          "Proteína",
+          "Gordura",
+          "Fibras",
+          "Calorias"
+        ],
+        "items": [
+          {
+            "alimento": "Batata inglesa cozida",
+            "quantidade": "200g",
+            "carboidratos": "36g",
+            "proteina": "3g",
+            "gordura": "0.2g",
+            "fibra": "3g",
+            "calorias": "160 kcal"
+          },
+          {
+            "alimento": "Batata-doce cozida",
+            "quantidade": "185g",
+            "carboidratos": "36g",
+            "proteina": "2g",
+            "gordura": "0.3g",
+            "fibra": "4g",
+            "calorias": "150 kcal"
+          },
+          {
+            "alimento": "Mandioca (aipim) cozida",
+            "quantidade": "170g",
+            "carboidratos": "36g",
+            "proteina": "1.5g",
+            "gordura": "0.3g",
+            "fibra": "2.5g",
+            "calorias": "153 kcal"
+          },
+          {
+            "alimento": "Inhame cozido",
+            "quantidade": "190g",
+            "carboidratos": "36g",
+            "proteina": "2g",
+            "gordura": "0.2g",
+            "fibra": "3g",
+            "calorias": "154 kcal"
+          },
+          {
+            "alimento": "Arroz branco cozido",
+            "quantidade": "145g",
+            "carboidratos": "36g",
+            "proteina": "3g",
+            "gordura": "0.2g",
+            "fibra": "0.7g",
+            "calorias": "158 kcal"
+          },
+          {
+            "alimento": "Arroz integral cozido",
+            "quantidade": "145g",
+            "carboidratos": "36g",
+            "proteina": "3g",
+            "gordura": "1g",
+            "fibra": "1.8g",
+            "calorias": "165 kcal"
+          },
+          {
+            "alimento": "Cuscuz de milho cozido (sem óleo)",
+            "quantidade": "155g",
+            "carboidratos": "36g",
+            "proteina": "2g",
+            "gordura": "0.5g",
+            "fibra": "1.5g",
+            "calorias": "156 kcal"
+          },
+          {
+            "alimento": "Milho verde cozido (grãos)",
+            "quantidade": "165g",
+            "carboidratos": "36g",
+            "proteina": "3g",
+            "gordura": "1.5g",
+            "fibra": "3.2g",
+            "calorias": "170 kcal"
+          },
+          {
+            "alimento": "Macarrão cozido (trigo)",
+            "quantidade": "140g",
+            "carboidratos": "36g",
+            "proteina": "3g",
+            "gordura": "0.8g",
+            "fibra": "1.2g",
+            "calorias": "163 kcal"
+          }
+        ]
+      },
+      {
+        "title": "Proteínas Animais",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Proteína",
+          "Calorias"
+        ],
+        "items": [
+          {
+            "alimento": "Frango grelhado (sassami)",
+            "quantidade": "120g",
+            "proteina": "27g",
+            "calorias": "130 kcal"
+          },
+          {
+            "alimento": "Tilápia grelhada",
+            "quantidade": "140g",
+            "proteina": "27g",
+            "calorias": "130 kcal"
+          },
+          {
+            "alimento": "Carne bovina magra (patinho grelhado)",
+            "quantidade": "120g",
+            "proteina": "26g",
+            "calorias": "155 kcal"
+          },
+          {
+            "alimento": "Lombo suíno assado",
+            "quantidade": "120g",
+            "proteina": "26g",
+            "calorias": "150 kcal"
+          },
+          {
+            "alimento": "Clara de ovo cozida",
+            "quantidade": "330g (10 claras)",
+            "proteina": "28g",
+            "calorias": "140 kcal"
+          }
+        ]
+      },
+      {
+        "title": "Proteínas Alternativas",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Proteína",
+          "Calorias"
+        ],
+        "items": [
+          {
+            "alimento": "Sardinha em lata (sem óleo, escorrida)",
+            "quantidade": "170g (2 latas)",
+            "proteina": "27g",
+            "calorias": "170 kcal"
+          },
+          {
+            "alimento": "Queijo cottage",
+            "quantidade": "150g",
+            "proteina": "27g",
+            "calorias": "135 kcal"
+          },
+          {
+            "alimento": "Ricota fresca",
+            "quantidade": "150g",
+            "proteina": "26g",
+            "calorias": "160 kcal"
+          },
+          {
+            "alimento": "Tofu firme grelhado",
+            "quantidade": "200g",
+            "proteina": "26g",
+            "calorias": "170 kcal"
+          }
+        ]
+      },
+      {
+        "title": "Laticínios e Alternativas",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Calorias",
+          "Proteína",
+          "Carboidratos",
+          "Gordura"
+        ],
+        "items": [
+          {
+            "alimento": "Iogurte desnatado",
+            "quantidade": "300ml",
+            "calorias": "100 kcal",
+            "proteina": "10g",
+            "carboidratos": "15g",
+            "gordura": "0g"
+          },
+          {
+            "alimento": "Leite desnatado",
+            "quantidade": "250ml",
+            "calorias": "90 kcal",
+            "proteina": "8g",
+            "carboidratos": "12g",
+            "gordura": "0.3g"
+          },
+          {
+            "alimento": "Queijo cottage",
+            "quantidade": "100g",
+            "calorias": "95 kcal",
+            "proteina": "10g",
+            "carboidratos": "3g",
+            "gordura": "4g"
+          },
+          {
+            "alimento": "Ricota fresca",
+            "quantidade": "80g",
+            "calorias": "100 kcal",
+            "proteina": "10g",
+            "carboidratos": "3g",
+            "gordura": "5g"
+          },
+          {
+            "alimento": "Iogurte natural integral",
+            "quantidade": "200ml",
+            "calorias": "100 kcal",
+            "proteina": "6g",
+            "carboidratos": "8g",
+            "gordura": "5g"
+          },
+          {
+            "alimento": "Bebida vegetal com proteína (ex: soja light)",
+            "quantidade": "200ml",
+            "calorias": "90 kcal",
+            "proteina": "7g",
+            "carboidratos": "10g",
+            "gordura": "3g"
+          }
+        ]
+      },
+      {
+        "title": "Frutas",
+        "type": "table",
+        "headers": [
+          "Fruta",
+          "Quantidade",
+          "Calorias",
+          "Carboidratos",
+          "Proteína",
+          "Fibras"
+        ],
+        "items": [
+          {
+            "alimento": "Morango",
+            "quantidade": "250g",
+            "calorias": "75 kcal",
+            "carboidratos": "18g",
+            "proteina": "2g",
+            "fibra": "4.5g"
+          },
+          {
+            "alimento": "Maçã",
+            "quantidade": "130g (1 un)",
+            "calorias": "74 kcal",
+            "carboidratos": "18g",
+            "proteina": "0.4g",
+            "fibra": "3g"
+          },
+          {
+            "alimento": "Pera",
+            "quantidade": "140g (1 un)",
+            "calorias": "75 kcal",
+            "carboidratos": "18g",
+            "proteina": "0.4g",
+            "fibra": "3g"
+          },
+          {
+            "alimento": "Banana-prata",
+            "quantidade": "90g (1 un)",
+            "calorias": "80 kcal",
+            "carboidratos": "20g",
+            "proteina": "1g",
+            "fibra": "2g"
+          },
+          {
+            "alimento": "Abacaxi",
+            "quantidade": "200g (2 rodelas)",
+            "calorias": "75 kcal",
+            "carboidratos": "18g",
+            "proteina": "0.5g",
+            "fibra": "2g"
+          }
+        ]
+      },
+      {
+        "title": "Carboidratos equivalentes por Porção (28g Carbs)",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Carboidratos",
+          "Calorias"
+        ],
+        "items": [
+          {
+            "alimento": "Batata-doce cozida",
+            "quantidade": "130g",
+            "carboidratos": "28g",
+            "calorias": "110 kcal"
+          },
+          {
+            "alimento": "Mandioca (aipim) cozida",
+            "quantidade": "95g",
+            "carboidratos": "28g",
+            "calorias": "112 kcal"
+          },
+          {
+            "alimento": "Arroz integral cozido",
+            "quantidade": "110g",
+            "carboidratos": "28g",
+            "calorias": "115 kcal"
+          },
+          {
+            "alimento": "Milho verde cozido",
+            "quantidade": "100g",
+            "carboidratos": "28g",
+            "calorias": "110 kcal"
+          },
+          {
+            "alimento": "Macarrão integral cozido",
+            "quantidade": "100g",
+            "carboidratos": "28g",
+            "calorias": "115 kcal"
+          }
+        ]
+      }
+    ],
+    "masculino": [
+      {
+        "title": "Combinações de Carboidratos e Leguminosas",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Carboidratos",
+          "Proteína",
+          "Gordura",
+          "Fibras",
+          "Calorias"
+        ],
+        "items": [
+          {
+            "alimento": "Arroz branco + feijão carioca",
+            "quantidade": "165g + 140g",
+            "carboidratos": "50g",
+            "proteina": "10g",
+            "gordura": "1g",
+            "fibra": "8g",
+            "calorias": "249 kcal"
+          },
+          {
+            "alimento": "Arroz integral + feijão preto",
+            "quantidade": "160g + 140g",
+            "carboidratos": "47g",
+            "proteina": "10g",
+            "gordura": "2g",
+            "fibra": "9g",
+            "calorias": "246 kcal"
+          },
+          {
+            "alimento": "Cuscuz de milho + lentilha cozida",
+            "quantidade": "130g + 120g",
+            "carboidratos": "50g",
+            "proteina": "10g",
+            "gordura": "1g",
+            "fibra": "7g",
+            "calorias": "249 kcal"
+          },
+          {
+            "alimento": "Batata-doce + grão-de-bico cozido",
+            "quantidade": "150g + 120g",
+            "carboidratos": "48g",
+            "proteina": "9g",
+            "gordura": "1g",
+            "fibra": "8g",
+            "calorias": "237 kcal"
+          },
+          {
+            "alimento": "Inhame cozido + feijão fradinho",
+            "quantidade": "160g + 130g",
+            "carboidratos": "50g",
+            "proteina": "10g",
+            "gordura": "1g",
+            "fibra": "7g",
+            "calorias": "249 kcal"
+          },
+          {
+            "alimento": "Quinoa cozida + lentilha cozida",
+            "quantidade": "130g + 130g",
+            "carboidratos": "49g",
+            "proteina": "11g",
+            "gordura": "2g",
+            "fibra": "8g",
+            "calorias": "258 kcal"
+          },
+          {
+            "alimento": "Macarrão integral + ervilha cozida",
+            "quantidade": "140g + 130g",
+            "carboidratos": "48g",
+            "proteina": "10g",
+            "gordura": "2g",
+            "fibra": "7g",
+            "calorias": "250 kcal"
+          }
+        ]
+      },
+      {
+        "title": "Fontes de Proteína Animal e Vegetal",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Carboidratos",
+          "Proteína",
+          "Gordura",
+          "Fibras",
+          "Calorias"
+        ],
+        "items": [
+          {
+            "alimento": "Frango grelhado (sassami)",
+            "quantidade": "140g",
+            "carboidratos": "0g",
+            "proteina": "32g",
+            "gordura": "3g",
+            "fibra": "0g",
+            "calorias": "165 kcal"
+          },
+          {
+            "alimento": "Carne bovina magra (patinho)",
+            "quantidade": "145g",
+            "carboidratos": "0g",
+            "proteina": "32g",
+            "gordura": "6g",
+            "fibra": "0g",
+            "calorias": "190 kcal"
+          },
+          {
+            "alimento": "Tilápia grelhada",
+            "quantidade": "160g",
+            "carboidratos": "0g",
+            "proteina": "32g",
+            "gordura": "3g",
+            "fibra": "0g",
+            "calorias": "160 kcal"
+          },
+          {
+            "alimento": "Ovos inteiros cozidos",
+            "quantidade": "4 unidades (200g)",
+            "carboidratos": "2g",
+            "proteina": "28g",
+            "gordura": "20g",
+            "fibra": "0g",
+            "calorias": "280 kcal"
+          },
+          {
+            "alimento": "Whey protein concentrado",
+            "quantidade": "1 scoop (30g)",
+            "carboidratos": "2g",
+            "proteina": "25-27g",
+            "gordura": "2g",
+            "fibra": "0g",
+            "calorias": "120 kcal"
+          },
+          {
+            "alimento": "Sardinha em lata (em água, escorrida)",
+            "quantidade": "2 latas (170g)",
+            "carboidratos": "0g",
+            "proteina": "30g",
+            "gordura": "10g",
+            "fibra": "0g",
+            "calorias": "210 kcal"
+          },
+          {
+            "alimento": "Tofu firme grelhado",
+            "quantidade": "250g",
+            "carboidratos": "6g",
+            "proteina": "32g",
+            "gordura": "10g",
+            "fibra": "3g",
+            "calorias": "240 kcal"
+          },
+          {
+            "alimento": "Queijo cottage (baixo teor de gordura)",
+            "quantidade": "220g",
+            "carboidratos": "6g",
+            "proteina": "30g",
+            "gordura": "4g",
+            "fibra": "0g",
+            "calorias": "180 kcal"
+          },
+          {
+            "alimento": "Grão-de-bico cozido",
+            "quantidade": "240g",
+            "carboidratos": "35g",
+            "proteina": "15g",
+            "gordura": "5g",
+            "fibra": "10g",
+            "calorias": "250 kcal"
+          }
+        ]
+      },
+      {
+        "title": "Substitutos Equivalentes para Whey Protein (24-28g Prot)",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Calorias",
+          "Carboidratos",
+          "Proteína",
+          "Gordura"
+        ],
+        "items": [
+          {
+            "alimento": "Whey protein (referência)",
+            "quantidade": "30g",
+            "calorias": "120 kcal",
+            "carboidratos": "2g",
+            "proteina": "24g",
+            "gordura": "1.5g"
+          },
+          {
+            "alimento": "Frango grelhado (sassami)",
+            "quantidade": "120g",
+            "calorias": "130 kcal",
+            "carboidratos": "0g",
+            "proteina": "26g",
+            "gordura": "2g"
+          },
+          {
+            "alimento": "Carne bovina magra (patinho) grelhada",
+            "quantidade": "120g",
+            "calorias": "160 kcal",
+            "carboidratos": "0g",
+            "proteina": "25g",
+            "gordura": "6g"
+          },
+          {
+            "alimento": "Tilápia grelhada",
+            "quantidade": "140g",
+            "calorias": "130 kcal",
+            "carboidratos": "0g",
+            "proteina": "26g",
+            "gordura": "2g"
+          },
+          {
+            "alimento": "Clara de ovo cozida",
+            "quantidade": "10 unidades (330g)",
+            "calorias": "145 kcal",
+            "carboidratos": "2g",
+            "proteina": "28g",
+            "gordura": "0g"
+          },
+          {
+            "alimento": "Tofu firme grelhado",
+            "quantidade": "200g",
+            "calorias": "190 kcal",
+            "carboidratos": "4g",
+            "proteina": "24g",
+            "gordura": "10g"
+          }
+        ]
+      },
+      {
+        "title": "Mais Alternativas Proteicas",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Calorias",
+          "Carboidratos",
+          "Proteína",
+          "Gordura"
+        ],
+        "items": [
+          {
+            "alimento": "Queijo cottage",
+            "quantidade": "200g",
+            "calorias": "160 kcal",
+            "carboidratos": "6g",
+            "proteina": "24g",
+            "gordura": "4g"
+          },
+          {
+            "alimento": "Pasta de amendoim + 1/2 scoop de whey",
+            "quantidade": "15g + 15g",
+            "calorias": "150 kcal",
+            "carboidratos": "4g",
+            "proteina": "23g",
+            "gordura": "6g"
+          },
+          {
+            "alimento": "Proteína vegetal em pó (ervilha ou arroz)",
+            "quantidade": "30g",
+            "calorias": "125 kcal",
+            "carboidratos": "3g",
+            "proteina": "22g",
+            "gordura": "2g"
+          }
+        ]
+      },
+      {
+        "title": "Cereais e Fibras",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Calorias",
+          "Carboidratos",
+          "Proteína",
+          "Gordura",
+          "Fibras"
+        ],
+        "items": [
+          {
+            "alimento": "Aveia em flocos",
+            "quantidade": "15g",
+            "calorias": "57 kcal",
+            "carboidratos": "9g",
+            "proteina": "1.9g",
+            "gordura": "1.1g",
+            "fibra": "1.5g"
+          },
+          {
+            "alimento": "Farelo de aveia",
+            "quantidade": "15g",
+            "calorias": "54 kcal",
+            "carboidratos": "8g",
+            "proteina": "2.0g",
+            "gordura": "1.0g",
+            "fibra": "2.0g"
+          },
+          {
+            "alimento": "Farelo de trigo",
+            "quantidade": "10g",
+            "calorias": "35 kcal",
+            "carboidratos": "4g",
+            "proteina": "1.8g",
+            "gordura": "0.6g",
+            "fibra": "3.5g"
+          },
+          {
+            "alimento": "Granola sem açúcar",
+            "quantidade": "15g",
+            "calorias": "60 kcal",
+            "carboidratos": "10g",
+            "proteina": "1.5g",
+            "gordura": "1.5g",
+            "fibra": "1.5g"
+          },
+          {
+            "alimento": "Farinha de linhaça dourada",
+            "quantidade": "10g",
+            "calorias": "55 kcal",
+            "carboidratos": "3g",
+            "proteina": "2.0g",
+            "gordura": "4.0g",
+            "fibra": "3.0g"
+          },
+          {
+            "alimento": "Chia (sementes)",
+            "quantidade": "10g",
+            "calorias": "58 kcal",
+            "carboidratos": "4g",
+            "proteina": "2.0g",
+            "gordura": "3.5g",
+            "fibra": "4.0g"
+          }
+        ]
+      },
+      {
+        "title": "Frutas e Opções para Pré-Treino",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Calorias",
+          "Carboidratos",
+          "Proteína",
+          "Gordura",
+          "Fibras"
+        ],
+        "items": [
+          {
+            "alimento": "Melão",
+            "quantidade": "300g",
+            "calorias": "80 kcal",
+            "carboidratos": "21g",
+            "proteina": "1.5g",
+            "gordura": "0.3g",
+            "fibra": "1.8g"
+          },
+          {
+            "alimento": "Maçã com casca",
+            "quantidade": "160g (1 grande)",
+            "calorias": "82 kcal",
+            "carboidratos": "21g",
+            "proteina": "0.4g",
+            "gordura": "0.3g",
+            "fibra": "3g"
+          },
+          {
+            "alimento": "Laranja com bagaço",
+            "quantidade": "180g (1 unid.)",
+            "calorias": "78 kcal",
+            "carboidratos": "20g",
+            "proteina": "1g",
+            "gordura": "0.2g",
+            "fibra": "2.5g"
+          },
+          {
+            "alimento": "Melancia",
+            "quantidade": "300g",
+            "calorias": "85 kcal",
+            "carboidratos": "22g",
+            "proteina": "1g",
+            "gordura": "0.2g",
+            "fibra": "1.2g"
+          },
+          {
+            "alimento": "Mamão formosa",
+            "quantidade": "220g (1 fatia)",
+            "calorias": "90 kcal",
+            "carboidratos": "22g",
+            "proteina": "1g",
+            "gordura": "0.4g",
+            "fibra": "2.2g"
+          },
+          {
+            "alimento": "Banana-prata",
+            "quantidade": "100g (1 média)",
+            "calorias": "89 kcal",
+            "carboidratos": "22g",
+            "proteina": "1g",
+            "gordura": "0.2g",
+            "fibra": "2g"
+          },
+          {
+            "alimento": "Pêra",
+            "quantidade": "150g (1 média)",
+            "calorias": "85 kcal",
+            "carboidratos": "20g",
+            "proteina": "0.4g",
+            "gordura": "0.2g",
+            "fibra": "3g"
+          },
+          {
+            "alimento": "Whey protein isolado (diluído)",
+            "quantidade": "15g (1/2 scoop)",
+            "calorias": "60 kcal",
+            "carboidratos": "1g",
+            "proteina": "13g",
+            "gordura": "0.3g",
+            "fibra": "0g"
+          },
+          {
+            "alimento": "Água de coco natural",
+            "quantidade": "300ml",
+            "calorias": "70 kcal",
+            "carboidratos": "18g",
+            "proteina": "0.6g",
+            "gordura": "0.2g",
+            "fibra": "0.5g"
+          }
+        ]
+      },
+      {
+        "title": "Fontes de Carboidratos Complexos (50g Carbs)",
+        "type": "table",
+        "headers": [
+          "Alimento",
+          "Quantidade",
+          "Carboidratos",
+          "Proteína",
+          "Gordura",
+          "Fibras",
+          "Calorias"
+        ],
+        "items": [
+          {
+            "alimento": "Mandioca cozida",
+            "quantidade": "210g",
+            "carboidratos": "50g",
+            "proteina": "1.4g",
+            "gordura": "0.3g",
+            "fibra": "2.6g",
+            "calorias": "170 kcal"
+          },
+          {
+            "alimento": "Arroz branco cozido",
+            "quantidade": "185g",
+            "carboidratos": "50g",
+            "proteina": "4g",
+            "gordura": "0.6g",
+            "fibra": "1.2g",
+            "calorias": "170 kcal"
+          },
+          {
+            "alimento": "Batata-doce cozida",
+            "quantidade": "265g",
+            "carboidratos": "50g",
+            "proteina": "2g",
+            "gordura": "0.2g",
+            "fibra": "4g",
+            "calorias": "170 kcal"
+          },
+          {
+            "alimento": "Inhame cozido",
+            "quantidade": "250g",
+            "carboidratos": "50g",
+            "proteina": "1.2g",
+            "gordura": "0.2g",
+            "fibra": "3g",
+            "calorias": "170 kcal"
+          },
+          {
+            "alimento": "Cuscuz de milho cozido",
+            "quantidade": "220g",
+            "carboidratos": "50g",
+            "proteina": "2.5g",
+            "gordura": "0.5g",
+            "fibra": "1.5g",
+            "calorias": "170 kcal"
+          },
+          {
+            "alimento": "Aveia em flocos",
+            "quantidade": "65g",
+            "carboidratos": "50g",
+            "proteina": "7g",
+            "gordura": "5g",
+            "fibra": "5g",
+            "calorias": "273 kcal"
+          },
+          {
+            "alimento": "Milho verde cozido (grãos)",
+            "quantidade": "200g",
+            "carboidratos": "50g",
+            "proteina": "5g",
+            "gordura": "2g",
+            "fibra": "4g",
+            "calorias": "238 kcal"
+          }
+        ]
+      }
+    ]
+  }
+};
+
+// Application Script
+// ==========================================================================
+// APPLICATION STATE
+// ==========================================================================
+let appData = null;
+let currentGender = 'feminino'; // 'feminino' or 'masculino'
+let currentDay = 1;             // 1 to 15
+let currentMode = 'diet';       // 'diet' or 'sub'
+let searchQuery = '';
+
+// Dom elements references
+const elements = {
+    body: document.body,
+    mainTitle: document.getElementById('main-title'),
+    btnModeDiet: document.getElementById('btn-mode-diet'),
+    btnModeSub: document.getElementById('btn-mode-sub'),
+    btnModeGuide: document.getElementById('btn-mode-guide'),
+    genderFemale: document.getElementById('gender-female'),
+    genderMale: document.getElementById('gender-male'),
+    searchInput: document.getElementById('search-input'),
+    searchClear: document.getElementById('search-clear'),
+    daysTrack: document.getElementById('days-track'),
+    daySelectorSection: document.getElementById('day-selector-section'),
+    panelDietView: document.getElementById('panel-diet-view'),
+    panelSubView: document.getElementById('panel-sub-view'),
+    panelGuideView: document.getElementById('panel-guide-view'),
+    
+    // Diet details
+    infoCalories: document.getElementById('info-calories'),
+    infoCurrentDayLabel: document.getElementById('info-current-day-label'),
+    caloriesProgress: document.getElementById('calories-progress'),
+    vegetablesContainer: document.getElementById('vegetables-tags-container'),
+    
+    // Meal lists
+    listIngredientsAlmoco: document.getElementById('list-ingredients-almoco'),
+    listIngredientsLanche: document.getElementById('list-ingredients-lanche'),
+    listIngredientsJantar: document.getElementById('list-ingredients-jantar'),
+    
+    // Meal badges
+    badgeCaloriesAlmoco: document.getElementById('badge-calories-almoco'),
+    badgeCaloriesLanche: document.getElementById('badge-calories-lanche'),
+    badgeCaloriesJantar: document.getElementById('badge-calories-jantar'),
+    
+    // Observations
+    obsAlmoco: document.getElementById('obs-almoco'),
+    obsLanche: document.getElementById('obs-lanche'),
+    obsJantar: document.getElementById('obs-jantar'),
+    
+    // Substitutions
+    subTablesContainer: document.getElementById('sub-tables-container'),
+    subSearchCount: document.getElementById('sub-search-count')
+};
+
+// ==========================================================================
+// INIT APP
+// ==========================================================================
+document.addEventListener('DOMContentLoaded', () => {
+    loadDatabase();
+});
+
+// Load the JSON database
+async function loadDatabase() {
+    try {
+        appData = cardapioData;
+        
+        // Initialize layout
+        generateDayButtons();
+        setGender('feminino'); // default gender
+        setMode('diet');       // default mode
+        
+        // Animate initial entry
+        updateCalorieProgressRing(100);
+    } catch (error) {
+        console.error('Failed to load menu database:', error);
+        alert('Erro ao carregar o banco de dados de cardápios. Por favor, recarregue a página.');
+    }
+}
+
+// ==========================================================================
+// NAVIGATION & CONTROLS
+// ==========================================================================
+
+// Switch view modes (Diet vs Substitutions)
+function setMode(mode) {
+    currentMode = mode;
+    
+    // Reset active classes
+    elements.btnModeDiet.classList.remove('active');
+    elements.btnModeSub.classList.remove('active');
+    elements.btnModeGuide.classList.remove('active');
+    
+    // Hide all panels
+    elements.panelDietView.classList.remove('active');
+    elements.panelSubView.classList.remove('active');
+    elements.panelGuideView.classList.remove('active');
+    
+    if (mode === 'diet') {
+        elements.btnModeDiet.classList.add('active');
+        elements.daySelectorSection.style.display = 'flex';
+        elements.panelDietView.classList.add('active');
+        elements.searchInput.placeholder = "Buscar alimento no cardápio de hoje...";
+    } else if (mode === 'sub') {
+        elements.btnModeSub.classList.add('active');
+        elements.daySelectorSection.style.display = 'none';
+        elements.panelSubView.classList.add('active');
+        elements.searchInput.placeholder = "Buscar nas tabelas de substituição...";
+    } else if (mode === 'guide') {
+        elements.btnModeGuide.classList.add('active');
+        elements.daySelectorSection.style.display = 'none';
+        elements.panelGuideView.classList.add('active');
+        elements.searchInput.placeholder = "As diretrizes gerais não são pesquisáveis...";
+    }
+    
+    // Refresh display
+    clearSearch();
+    renderActiveView();
+}
+
+// Switch genders
+function setGender(gender) {
+    currentGender = gender;
+    
+    // Update body class for accent transitions
+    if (gender === 'feminino') {
+        elements.body.className = 'gender-feminino';
+        elements.genderFemale.classList.add('active');
+        elements.genderMale.classList.remove('active');
+        elements.infoCalories.textContent = '900';
+    } else {
+        elements.body.className = 'gender-masculino';
+        elements.genderFemale.classList.remove('active');
+        elements.genderMale.classList.add('active');
+        elements.infoCalories.textContent = '1305';
+    }
+    
+    // Refresh day active selection styling in track
+    const buttons = elements.daysTrack.querySelectorAll('.day-btn');
+    buttons.forEach((btn, index) => {
+        if (index + 1 === currentDay) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+
+    renderActiveView();
+}
+
+// Generate the 15 Day Buttons inside scroller
+function generateDayButtons() {
+    elements.daysTrack.innerHTML = '';
+    
+    for (let d = 1; d <= 15; d++) {
+        const btn = document.createElement('button');
+        btn.className = `day-btn ${d === currentDay ? 'active' : ''}`;
+        btn.setAttribute('id', `btn-day-${d}`);
+        btn.onclick = () => selectDay(d);
+        
+        const numSpan = document.createElement('span');
+        numSpan.className = 'day-num';
+        numSpan.textContent = d < 10 ? `0${d}` : d;
+        
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'day-label';
+        labelSpan.textContent = 'Dia';
+        
+        btn.appendChild(labelSpan);
+        btn.appendChild(numSpan);
+        elements.daysTrack.appendChild(btn);
+    }
+}
+
+// Select a day
+function selectDay(day) {
+    currentDay = day;
+    
+    // Toggle active state in buttons
+    const buttons = elements.daysTrack.querySelectorAll('.day-btn');
+    buttons.forEach((btn, index) => {
+        if (index + 1 === day) {
+            btn.classList.add('active');
+            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+    
+    renderActiveView();
+}
+
+// Left/Right Arrow scrolling for day selector
+function scrollDays(direction) {
+    let targetDay = currentDay + direction;
+    if (targetDay >= 1 && targetDay <= 15) {
+        selectDay(targetDay);
+    }
+}
+
+// ==========================================================================
+// RENDERERS
+// ==========================================================================
+
+// Call the appropriate renderer
+function renderActiveView() {
+    if (!appData) return;
+    
+    if (currentMode === 'diet') {
+        renderDietView();
+    } else {
+        renderSubstitutionsView();
+    }
+}
+
+// 1. DIET VIEW RENDERER
+function renderDietView() {
+    const diet = appData.diets[currentGender][currentDay.toString()];
+    if (!diet) return;
+    
+    // Label display
+    elements.infoCurrentDayLabel.textContent = `DIA ${currentDay < 10 ? '0' + currentDay : currentDay}`;
+    
+    // Update progress ring
+    updateCalorieProgressRing(100);
+    
+    // Permitted vegetables
+    elements.vegetablesContainer.innerHTML = '';
+    if (diet.vegetables && diet.vegetables.length > 0) {
+        diet.vegetables.forEach(veg => {
+            const tag = document.createElement('span');
+            tag.className = 'veg-tag';
+            tag.textContent = veg;
+            elements.vegetablesContainer.appendChild(tag);
+        });
+    } else {
+        const text = document.createElement('p');
+        text.className = 'vegetable-helper';
+        text.textContent = 'Folhas e vegetais verdes à vontade.';
+        elements.vegetablesContainer.appendChild(text);
+    }
+    
+    // Render the 3 meal cards
+    renderMealCard('almoco', diet.almoco, elements.listIngredientsAlmoco, elements.badgeCaloriesAlmoco, elements.obsAlmoco);
+    renderMealCard('lanche', diet.lanche, elements.listIngredientsLanche, elements.badgeCaloriesLanche, elements.obsLanche);
+    renderMealCard('jantar', diet.jantar, elements.listIngredientsJantar, elements.badgeCaloriesJantar, elements.obsJantar);
+}
+
+// Helper to filter headers and render individual meal cards cleanly
+function renderMealCard(type, mealData, listContainer, caloriesBadge, obsContainer) {
+    if (!mealData) return;
+    
+    // Calories
+    caloriesBadge.textContent = `${mealData.calories} kcal`;
+    
+    // Filter and display ingredient list
+    listContainer.innerHTML = '';
+    
+    // Filter items array to remove metadata headers (like Dieta X, ALMOÇO, etc.)
+    const cleanItems = mealData.items.filter(item => {
+        const text = item.trim();
+        if (!text) return false;
+        
+        // Skip header lines
+        if (/^dieta\s+\d+$/i.test(text)) return false;
+        if (/^(almoco|almôço|lanche|lanche\s+da\s+tarde|jantar)$/i.test(text)) return false;
+        if (/^opções\s+de\s+vegetais/i.test(text)) return false;
+        if (/^boa\s+sorte/i.test(text)) return false;
+        
+        return true;
+    });
+    
+    if (cleanItems.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = "Consulte as recomendações ou substituições.";
+        listContainer.appendChild(li);
+    } else {
+        cleanItems.forEach(item => {
+            const li = document.createElement('li');
+            
+            // Handle highlighting on active search query
+            if (searchQuery.trim() !== '') {
+                li.innerHTML = highlightMatch(item, searchQuery);
+            } else {
+                li.textContent = item;
+            }
+            
+            listContainer.appendChild(li);
+        });
+    }
+    
+    // Observations Box
+    if (mealData.observations && mealData.observations.length > 0) {
+        obsContainer.style.display = 'block';
+        const obsTextSpan = obsContainer.querySelector('.obs-content');
+        obsTextSpan.textContent = mealData.observations.join(' ');
+    } else {
+        obsContainer.style.display = 'none';
+    }
+}
+
+// 2. SUBSTITUTIONS VIEW RENDERER
+function renderSubstitutionsView() {
+    const subCategories = appData.substitutions[currentGender];
+    elements.subTablesContainer.innerHTML = '';
+    
+    if (!subCategories || subCategories.length === 0) {
+        elements.subTablesContainer.innerHTML = `<p class="vegetable-helper">Nenhuma tabela de substituição carregada.</p>`;
+        return;
+    }
+    
+    let totalMatches = 0;
+    let anyVisibleCard = false;
+    
+    subCategories.forEach((cat, catIndex) => {
+        // Create category card
+        const card = document.createElement('section');
+        card.className = 'sub-category-card glass';
+        card.id = `sub-cat-${catIndex}`;
+        
+        const title = document.createElement('h3');
+        title.textContent = cat.title;
+        card.appendChild(title);
+        
+        const tableResponsive = document.createElement('div');
+        tableResponsive.className = 'table-responsive';
+        
+        const table = document.createElement('table');
+        table.className = 'sub-table';
+        
+        // Header
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        cat.headers.forEach(header => {
+            const th = document.createElement('th');
+            th.textContent = header;
+            headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+        
+        // Body rows
+        const tbody = document.createElement('tbody');
+        let cardMatches = 0;
+        
+        cat.items.forEach(item => {
+            const row = document.createElement('tr');
+            
+            // Determine if the item matches search query (if any)
+            let isMatch = true;
+            if (searchQuery.trim() !== '') {
+                const name = item.alimento || '';
+                isMatch = matchesSearch(name, searchQuery);
+            }
+            
+            if (isMatch) {
+                cardMatches++;
+                totalMatches++;
+            } else {
+                row.className = 'filtered-out';
+            }
+            
+            // Add cells based on header types
+            cat.headers.forEach(header => {
+                const td = document.createElement('td');
+                const key = mapHeaderToKey(header);
+                let val = item[key] !== undefined ? item[key] : '';
+                
+                // Styling cell classes
+                if (key === 'alimento') {
+                    td.className = 'cell-alimento';
+                    if (searchQuery.trim() !== '') {
+                        td.innerHTML = highlightMatch(val, searchQuery);
+                    } else {
+                        td.textContent = val;
+                    }
+                } else if (key === 'calorias') {
+                    td.className = 'cell-calorias';
+                    td.textContent = val;
+                } else {
+                    td.textContent = val;
+                }
+                row.appendChild(td);
+            });
+            
+            tbody.appendChild(row);
+        });
+        
+        table.appendChild(tbody);
+        tableResponsive.appendChild(table);
+        card.appendChild(tableResponsive);
+        
+        // If query is active and there are zero matches, hide entire category card
+        if (searchQuery.trim() !== '' && cardMatches === 0) {
+            card.style.display = 'none';
+        } else {
+            card.style.display = 'flex';
+            anyVisibleCard = true;
+        }
+        
+        elements.subTablesContainer.appendChild(card);
+    });
+    
+    // Update match count badge
+    if (searchQuery.trim() !== '') {
+        elements.subSearchCount.style.display = 'block';
+        elements.subSearchCount.querySelector('.count-num').textContent = totalMatches;
+        
+        // If absolutely no rows match anywhere
+        if (!anyVisibleCard) {
+            renderNoResultsAlert();
+        }
+    } else {
+        elements.subSearchCount.style.display = 'none';
+    }
+}
+
+// Header to key mapper inside tables
+function mapHeaderToKey(header) {
+    const norm = normalizeStr(header);
+    if (norm.includes('alimento')) return 'alimento';
+    if (norm.includes('quantidade') || norm.includes('porcao')) return 'quantidade';
+    if (norm.includes('caloria')) return 'calorias';
+    if (norm.includes('carboidrato')) return 'carboidratos';
+    if (norm.includes('proteina')) return 'proteina';
+    if (norm.includes('gordura')) return 'gordura';
+    if (norm.includes('fibra')) return 'fibra';
+    return header.toLowerCase();
+}
+
+// Render zero results alert
+function renderNoResultsAlert() {
+    elements.subTablesContainer.innerHTML = `
+        <div class="no-results-alert glass">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            <h4>Nenhum alimento encontrado</h4>
+            <p>Tente buscar por termos mais genéricos (ex: "frango", "pão", "aveia", "arroz").</p>
+        </div>
+    `;
+}
+
+// ==========================================================================
+// SEARCH LOGIC & TEXT UTILS
+// ==========================================================================
+
+// Reactive input handler
+function handleSearch(val) {
+    searchQuery = val;
+    
+    if (val.trim() !== '') {
+        elements.searchClear.style.display = 'block';
+    } else {
+        elements.searchClear.style.display = 'none';
+    }
+    
+    renderActiveView();
+}
+
+// Reset search input
+function clearSearch() {
+    elements.searchInput.value = '';
+    searchQuery = '';
+    elements.searchClear.style.display = 'none';
+    renderActiveView();
+}
+
+// Compare text without accents & case
+function matchesSearch(text, query) {
+    const textNorm = normalizeStr(text);
+    const queryNorm = normalizeStr(query);
+    return textNorm.includes(queryNorm);
+}
+
+// Accent remover helper
+function normalizeStr(str) {
+    return str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+}
+
+// Highlight query matches inside elements safely
+function highlightMatch(text, query) {
+    if (!query || !query.trim()) return text;
+    
+    // Clean and normalize query to match properly
+    const cleanQuery = query.trim().replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    
+    // To support accent-insensitive matching in highlight, we parse character positions,
+    // but a standard regex works beautifully for direct strings.
+    try {
+        const regex = new RegExp(`(${cleanQuery})`, 'gi');
+        return text.replace(regex, '<span class="highlight">$1</span>');
+    } catch(e) {
+        return text;
+    }
+}
+
+// ==========================================================================
+// ANIMATION: CALORIE CIRCLE PROGRESS RING
+// ==========================================================================
+function updateCalorieProgressRing(percent) {
+    const circle = elements.caloriesProgress;
+    if (!circle) return;
+    
+    const radius = circle.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    
+    circle.style.strokeDasharray = `${circumference} ${circumference}`;
+    
+    // Calculate offset
+    const offset = circumference - (percent / 100) * circumference;
+    
+    // Trigger paint after a tiny timeout to see the transition
+    setTimeout(() => {
+        circle.style.strokeDashoffset = offset;
+    }, 50);
+}
+
+</script>
+</body>
+</html>
